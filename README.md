@@ -6,7 +6,7 @@ Built for the **E-Konsulta Christmas Hackathon '26 (Healthcare)**.
 
 > Prototype. All data is fictional. Alerts use fixed rules; AI output is always reviewed by a person. Not medical advice.
 
-**Try it: https://bantay-pamilya.vercel.app** (you get your own private demo family; open the demo panel to play Lola's watch)
+**Try it: https://bantay-pamilya.vercel.app** (installable: “Add to Home Screen” on any phone) (you get your own private demo family; open the demo panel to play Lola's watch)
 
 ![A missed dose, passed from helper to helper](docs/images/relay.png)
 

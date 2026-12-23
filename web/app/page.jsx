@@ -55,11 +55,24 @@ export default function Dashboard() {
   const gardenTimer = useRef(null);
   const [gardenNews, setGardenNews] = useState(null);
   const [prize, setPrize] = useState(null); // { sticker, level }
+  const [offline, setOffline] = useState(false);
+  const [install, setInstall] = useState(null); // "prompt" (Android/desktop Chrome) | "ios" | null
+  const installEvent = useRef(null);
   const joinKey = useRef(undefined); // ?family=main opens a shared demo family, once
 
   // First load: route from the URL, viewer from this browser.
   useEffect(() => {
     if (window.innerWidth > 900) setDemoOpen(true);
+    // Installable web app (public/sw.js caches the app shell only, never health data).
+    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
+    const net = () => setOffline(!navigator.onLine);
+    net();
+    addEventListener("online", net);
+    addEventListener("offline", net);
+    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    if (!standalone && /iphone|ipad/i.test(navigator.userAgent)) setInstall("ios");
+    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent.current = e; setInstall("prompt"); });
+    addEventListener("appinstalled", () => setInstall(null));
     const r = parseHash();
     setRoute({ member: r.member, tab: r.tab });
     if (r.scan) setRx({ memberId: r.member, auto: r.auto });
@@ -72,7 +85,7 @@ export default function Dashboard() {
     if (joinKey.current === undefined) joinKey.current = new URLSearchParams(window.location.search).get("family");
     const join = joinKey.current ? `&family=${encodeURIComponent(joinKey.current)}` : "";
     let res;
-    try { res = await fetch(`/api/family?viewer=${encodeURIComponent(viewer)}${join}`, { cache: "no-store" }); } catch { return; } // offline: keep the last view
+    try { res = await fetch(`/api/family?viewer=${encodeURIComponent(viewer)}${join}`, { cache: "no-store" }); setOffline(false); } catch { setOffline(true); return; } // offline: keep the last view, marked as old
     if (res.status === 400) { setViewer("ana"); return; }
     if (!res.ok) return;
     joinKey.current = null;
@@ -128,7 +141,9 @@ export default function Dashboard() {
     return () => { clearInterval(poll); clearInterval(tick); document.removeEventListener("visibilitychange", load); };
   }, [load]);
 
-  if (!fam) return <div className="loading">Loading…</div>;
+  if (!fam) return offline
+    ? <div className="loading offline-full"><img src="/stickers/pahinga.png" alt="" width="96" height="96" /><h2>Walang internet</h2><p className="muted">Kailangan ng internet para makita ang gamot at alerto ng pamilya. Kung emergency, tumawag agad sa 911.</p><button className="primary" onClick={load}>Subukan ulit</button></div>
+    : <div className="loading">Loading…</div>;
 
   const me = fam.members.find((m) => m.isSelf);
   const ds = Object.fromEntries(fam.members.map((m) => [m.id, derive(m, now)]));
@@ -205,11 +220,14 @@ export default function Dashboard() {
           <select className="viewer" value={viewer} onChange={(e) => switchViewer(e.target.value)}>
             {fam.roster.map((r) => <option key={r.id} value={r.id}>{r.avatar} {r.name}</option>)}
           </select>
+          {install === "prompt" && <button className="full install" onClick={async () => { installEvent.current?.prompt(); await installEvent.current?.userChoice; setInstall(null); }}>📲 I-install ang app</button>}
+          {install === "ios" && <p className="muted small install-tip">📲 Para i-install: i-tap ang Share, tapos “Add to Home Screen”.</p>}
           <span className="muted small">Prototype · synthetic data</span>
         </div>
       </aside>
 
       <main className="main">
+        {offline && <div className="offline-bar" role="status">Walang internet. Maaaring luma na ang nakikita mo, at hindi pa ito nag-a-update.</div>}
         {current ? (
           <MemberPage m={current} d={ds[current.id]} fam={fam} me={me} tab={route.tab} go={go} now={now} flash={flash} actions={actions} />
         ) : (
