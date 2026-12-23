@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ALBUM } from "../lib/tasks.js";
 
 const ICON = { smile: "🙂", water: "💧", pulse: "🩺", foot: "🦶", stretch: "🙆", leaf: "🥬", rest: "☕", phone: "📞", walk: "🚶", chat: "💬" };
@@ -28,16 +28,74 @@ export function Tree({ g }) {
   );
 }
 
-export function GardenCard({ fam, me, actions }) {
+function TreeScene({ g, quiet }) {
+  const canvas = useRef(null);
+  const garden = useRef(null);
+  const [ready, setReady] = useState(false);
+  const current = useRef(null);
+  useEffect(() => {
+    current.current = [g.stage, g.today, quiet];
+    garden.current?.update(g.stage, g.today, quiet || matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, [g.stage, g.today, quiet]);
+
+  useEffect(() => {
+    const node = canvas.current;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let onScreen = false, requested = false, closed = false;
+    const sync = () => {
+      const visible = onScreen && !document.hidden;
+      if (visible && !requested) {
+        requested = true;
+        import("./mangoScene").then(({createGarden}) => {
+          if (closed) return;
+          garden.current = createGarden(node);
+          if (garden.current) { sync(); setReady(true); }
+        }).catch(() => setReady(false));
+      }
+      garden.current?.show(visible);
+      if (garden.current) {
+        const [stage, today, silent] = current.current;
+        garden.current.update(stage, today, silent || motion.matches);
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; sync(); });
+    observer.observe(node);
+    const lost = () => { garden.current?.show(false); setReady(false); };
+    const restored = () => { if (garden.current) { sync(); setReady(true); } };
+    node.addEventListener("webglcontextlost", lost);
+    node.addEventListener("webglcontextrestored", restored);
+    motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      closed = true;
+      observer.disconnect();
+      node.removeEventListener("webglcontextlost", lost);
+      node.removeEventListener("webglcontextrestored", restored);
+      document.removeEventListener("visibilitychange", sync);
+      motion.removeEventListener("change", sync);
+      garden.current?.dispose();
+      garden.current = null;
+    };
+  }, []);
+  return (
+    <div className="garden-tree" role="img" aria-label={`Punong Mangga: ${g.name}, ${g.today} mangga ngayong araw`}>
+      {!ready && <Tree g={g} />}
+      <canvas ref={canvas} aria-hidden="true" style={{ visibility: ready ? "visible" : "hidden" }} />
+      {ready && !quiet && <span aria-hidden="true" className="turn-tree">↔</span>}
+    </div>
+  );
+}
+
+export function GardenCard({ fam, me, actions, quiet }) {
   const g = fam.garden;
   const left = g.next ? g.next.at - g.total : 0;
   return (
     <section className="card garden">
-      <div className="garden-tree"><Tree g={g} /></div>
+      <h3>Punong Mangga ng {fam.family.name}</h3>
+      <TreeScene g={g} quiet={quiet} />
       <div className="grow">
-        <h3>Punong Mangga ng {fam.family.name}</h3>
-        <div className="garden-stage">{g.name}</div>
-        <div className="meter" role="progressbar" aria-valuenow={g.total} aria-valuemin={g.from} aria-valuemax={g.next?.at ?? g.total}><i style={{ width: `${g.next ? ((g.total - g.from) / (g.next.at - g.from)) * 100 : 100}%` }} /></div>
+        <div className="garden-stage">{g.name}<span>{g.today} mangga ngayon</span></div>
+        <div className="meter" aria-label={g.name} role="progressbar" aria-valuenow={g.total} aria-valuemin={g.from} aria-valuemax={g.next?.at ?? g.total}><i style={{ width: `${g.next ? ((g.total - g.from) / (g.next.at - g.from)) * 100 : 100}%` }} /></div>
         <p className="muted small">{g.next ? `${left} gawain na lang, ${g.next.name} na!` : "Hitik sa bunga! Salamat sa buong pamilya."} Hindi ito nalalanta.</p>
         <ul className="garden-who">
           {fam.members.map((m) => {
@@ -95,7 +153,7 @@ export function Prize({ sticker, level, onClose }) {
   return (
     <div className="prize" role="dialog" aria-modal="true" aria-label="Bagong sticker" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()}>
-        <img src={`/stickers/${sticker}.png`} alt="" width="180" height="180" />
+        <div className="medallion"><img src={`/stickers/${sticker}.png`} alt={sticker.replaceAll("-", " ")} width="164" height="164" /></div>
         <h2>Tapos lahat! Bagong sticker!</h2>
         <p>{level ? `Lumaki rin ang puno: ${level} na siya!` : "Nadiligan mo ang puno ng pamilya."}</p>
         <button className="primary" autoFocus onClick={onClose}>Ayos!</button>

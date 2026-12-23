@@ -52,6 +52,7 @@ export default function Dashboard() {
   const [rx, setRx] = useState(null); // { memberId, auto }
   const lastEvent = useRef(null);
   const lastFam = useRef(null);
+  const [levelUp, setLevelUp] = useState(null);
   const [prize, setPrize] = useState(null); // { sticker, level }
   const joinKey = useRef(undefined); // ?family=main opens a shared demo family, once
 
@@ -84,11 +85,15 @@ export default function Dashboard() {
     // A new sticker or a taller tree since the last look, for the same person.
     const old = lastFam.current;
     lastFam.current = next;
-    if (old?.viewer === next.viewer && old.demoKey === next.demoKey) {
+    const quiet = next.members.some((m) => (m.isSelf && m.routine?.resting) || (m.events.some((e) => e.type === "unwell") && derive(m, Date.now()).activeAlert));
+    if (quiet || !old || old.viewer !== next.viewer || old.demoKey !== next.demoKey) {
+      setPrize(null);
+      setLevelUp(null);
+    } else {
       const mine = (f) => f.members.find((m) => m.isSelf)?.routine.stickers ?? [];
       const level = next.garden.stage > old.garden.stage ? next.garden.name : null;
       if (mine(next).length > mine(old).length) setPrize({ sticker: mine(next).at(-1), level });
-      else if (level) { setToast(`Lumaki ang Punong Mangga: ${level} na siya! 🥭`); setTimeout(() => setToast(""), 4000); }
+      else if (level) { setLevelUp(level); setTimeout(() => setLevelUp(null), 1400); }
     }
     setFam(next);
   }, [viewer]);
@@ -207,6 +212,7 @@ export default function Dashboard() {
       </div>
 
       {prize && !fam.members.some((m) => ds[m.id].activeAlert) && <Prize {...prize} onClose={() => setPrize(null)} />}
+      {levelUp && !toast && !prize && <div className="toast" role="status" style={{ pointerEvents: "none" }}>Lumaki ang Punong Mangga: {levelUp} na siya! 🥭</div>}
       {toast && <div className="toast">{toast}</div>}
       {rxMember && <RxCapture member={rxMember} viewerName={me.short} autoSample={rx.auto} onClose={() => setRx(null)} onSaved={load} />}
     </div>
@@ -397,7 +403,7 @@ function Home({ fam, ds, me, now, flash, go, actions }) {
       </section>
 
       <section className="row">
-        <div className="grow"><GardenCard fam={fam} me={me} actions={actions} /></div>
+        {!me.routine?.resting && <div className="grow"><GardenCard key={fam.demoKey} fam={fam} me={me} actions={actions} quiet={active.length > 0} /></div>}
         <div className="grow"><RoutineCard me={me} actions={actions} /></div>
       </section>
 

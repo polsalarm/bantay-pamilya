@@ -28,10 +28,12 @@
 		7E3CCF037AEC8AA86A2BCA56 /* RelayViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20FE7F5F9E0DCB20C70D056 /* RelayViews.swift */; };
 		8B6DE011D8FF26DE997F6D94 /* MeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37DB833331E8B3005CDCCC7E /* MeView.swift */; };
 		91748B0199D2101338C32850 /* MemberPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D39595BB056060CD8994C73 /* MemberPage.swift */; };
+		9C73D342E200636891D796E5 /* mango.json in Resources */ = {isa = PBXBuildFile; fileRef = 2300D2BD664B36B4DE743E9E /* mango.json */; };
 		A830BFC7899536DC777E9401 /* HealthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1906408D5F2D91900943C2 /* HealthStore.swift */; };
 		C0E1E58EB950D57D15EA41FA /* LiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 537F062BAA22014513DF1369 /* LiveActivity.swift */; };
 		CC3825A0E9CA3AA9424965F4 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE801A58C86A80CBAF6A30D /* SettingsView.swift */; };
 		DEED6D35CEA3A04F73E71301 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7059ACA89B8459196BA26C53 /* App.swift */; };
+		E15CF91B4ADACFE6218AE167 /* MangoScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101DC32EC8B2B0B2514F2620 /* MangoScene.swift */; };
 		E1C0C0514AAA640D90620D59 /* GardenViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B50DA9138C7BCDC4C870860B /* GardenViews.swift */; };
 		E36D71387C9D2C5062CA03B4 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96BD2D2DE46FD49666515D6 /* API.swift */; };
 		F8F76B68D6EAEE6611CE9960 /* RxScanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD4DB2C8B9055A5C03066F8 /* RxScanView.swift */; };
@@ -82,8 +84,10 @@
 
 /* Begin PBXFileReference section */
 		0858843735FF66B14F7CC871 /* BantayWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = BantayWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		101DC32EC8B2B0B2514F2620 /* MangoScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MangoScene.swift; sourceTree = "<group>"; };
 		134E5F27CC229AEB056BE37E /* BantayWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BantayWidgets.entitlements; sourceTree = "<group>"; };
 		1AD4DB2C8B9055A5C03066F8 /* RxScanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RxScanView.swift; sourceTree = "<group>"; };
+		2300D2BD664B36B4DE743E9E /* mango.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = mango.json; sourceTree = "<group>"; };
 		26DD54B2241F5DCBE5D19EDC /* NainomKoNa.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NainomKoNa.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		37DB833331E8B3005CDCCC7E /* MeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeView.swift; sourceTree = "<group>"; };
 		3829A7FDA751B0CC78C94D27 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -114,6 +118,15 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		17D1CE0341F00F8EAEB6A0B1 /* app */ = {
+			isa = PBXGroup;
+			children = (
+				2300D2BD664B36B4DE743E9E /* mango.json */,
+			);
+			name = app;
+			path = ../web/app;
+			sourceTree = "<group>";
+		};
 		1B70ADC0DB2CACCC10895401 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
@@ -138,6 +151,7 @@
 		2E82B73E0AFED81DD8D59769 = {
 			isa = PBXGroup;
 			children = (
+				17D1CE0341F00F8EAEB6A0B1 /* app */,
 				F768C23C0380E99ED93CA5E8 /* iOS */,
 				1B70ADC0DB2CACCC10895401 /* Shared */,
 				2AF11D9E8F2A7D8F6A936A96 /* Sources */,
@@ -161,6 +175,7 @@
 				B50DA9138C7BCDC4C870860B /* GardenViews.swift */,
 				DB2C66C5C5176B0605BEC559 /* Glass.swift */,
 				3829A7FDA751B0CC78C94D27 /* HomeView.swift */,
+				101DC32EC8B2B0B2514F2620 /* MangoScene.swift */,
 				4D39595BB056060CD8994C73 /* MemberPage.swift */,
 				75C262F00774066F148F1584 /* MemberTabs.swift */,
 				37DB833331E8B3005CDCCC7E /* MeView.swift */,
@@ -309,6 +324,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				28D360043BCF24DE4B1D6559 /* Assets.xcassets in Resources */,
+				9C73D342E200636891D796E5 /* mango.json in Resources */,
 				307388EAB4CEDBC7229977C6 /* sample-rx.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -338,6 +354,7 @@
 				A830BFC7899536DC777E9401 /* HealthStore.swift in Sources */,
 				542E4AB955A57CE5B309460A /* HomeView.swift in Sources */,
 				05DBFB3CEF852E4A4D89E496 /* LiveActivity.swift in Sources */,
+				E15CF91B4ADACFE6218AE167 /* MangoScene.swift in Sources */,
 				8B6DE011D8FF26DE997F6D94 /* MeView.swift in Sources */,
 				91748B0199D2101338C32850 /* MemberPage.swift in Sources */,
 				60AFAA987F7F71932D173EB5 /* MemberTabs.swift in Sources */,

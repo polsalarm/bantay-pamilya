@@ -1,56 +1,19 @@
 import SwiftUI
 
-/// The family's mango tree. It only ever grows; one mango for each task finished today.
-struct MangoTree: View {
-    let g: Garden
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private static let crown: [(CGFloat, CGFloat, CGFloat)] = [(112, 96, 38), (188, 94, 38), (150, 104, 42), (128, 62, 36), (174, 62, 36), (150, 40, 32)]
-    private static let fruit: [(CGFloat, CGFloat)] = [(150, 92), (118, 112), (184, 108), (138, 62), (172, 74), (104, 84), (196, 82), (152, 122), (126, 88), (166, 100), (150, 40), (186, 58)]
-
-    var body: some View {
-        let scale: CGFloat = [0.001, 0.4, 0.62, 0.82, 1][min(max(g.stage, 0), 4)]
-        ZStack {
-            Ellipse().fill(Color(rgb: 0xb9cce2).opacity(0.7)).frame(width: 192, height: 26).position(x: 150, y: 200)
-            Ellipse().fill(Color(rgb: 0x8a6a50)).frame(width: 88, height: 18).position(x: 150, y: 197)
-            if g.stage == 0 { Ellipse().fill(Color(rgb: 0xe8a832)).frame(width: 26, height: 18).position(x: 150, y: 190) }
-            ZStack {
-                Path { p in
-                    p.move(to: CGPoint(x: 141, y: 198))
-                    p.addCurve(to: CGPoint(x: 138, y: 112), control1: CGPoint(x: 144, y: 160), control2: CGPoint(x: 143, y: 140))
-                    p.addLine(to: CGPoint(x: 150, y: 128)); p.addLine(to: CGPoint(x: 164, y: 108))
-                    p.addCurve(to: CGPoint(x: 160, y: 198), control1: CGPoint(x: 158, y: 140), control2: CGPoint(x: 157, y: 160))
-                    p.closeSubpath()
-                }
-                .fill(LinearGradient(colors: [Color(rgb: 0x8a5a3a), Color(rgb: 0x5f3b25)], startPoint: .leading, endPoint: .trailing))
-                ForEach(Self.crown.indices, id: \.self) { i in
-                    let c = Self.crown[i]
-                    Circle().fill(RadialGradient(colors: [Color(rgb: 0x5fc59a), Color(rgb: 0x17785a)], center: UnitPoint(x: 0.4, y: 0.3), startRadius: 0, endRadius: c.2 * 1.5))
-                        .frame(width: c.2 * 2, height: c.2 * 2).position(x: c.0, y: c.1)
-                }
-                ForEach(0..<min(g.today, Self.fruit.count), id: \.self) { i in
-                    Image("mabuti").resizable().scaledToFit().frame(width: 32, height: 32)
-                        .position(x: Self.fruit[i].0, y: Self.fruit[i].1)
-                        .transition(reduceMotion ? .opacity : .scale)
-                }
-            }
-            .frame(width: 300, height: 220)
-            .scaleEffect(scale, anchor: UnitPoint(x: 0.5, y: 0.9))
-        }
-        .frame(width: 300, height: 220)
-        .animation(reduceMotion ? nil : .spring(duration: 0.8, bounce: 0.4), value: g)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Punong Mangga: \(g.name), \(g.today) mangga ngayong araw")
-    }
-}
-
 struct TreeMeter: View {
     let g: Garden
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(g.name).font(.title3.weight(.semibold))
-                Spacer()
-                Text("\(g.today) mangga ngayon").font(.subheadline).foregroundStyle(Color.mutedInk)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text(g.name).font(.title3.weight(.semibold)).fixedSize()
+                    Spacer()
+                    Text("\(g.today) mangga ngayon").font(.subheadline.weight(.medium)).foregroundStyle(Color.okGreen).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(g.name).font(.title3.weight(.semibold))
+                    Text("\(g.today) mangga ngayon").font(.subheadline.weight(.medium)).foregroundStyle(Color.okGreen)
+                }
             }
             GeometryReader { geo in
                 let part = g.next.map { CGFloat(g.total - g.from) / CGFloat(max(1, $0.at - g.from)) } ?? 1
@@ -136,6 +99,7 @@ struct RoutineCard: View {
                         .font(.subheadline.weight(.medium)).padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color(rgb: 0xfff0d2), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
+                MangoTree(g: g, height: 202)
                 ForEach(r.list ?? []) { row($0) }
                 TreeMeter(g: g).padding(.top, 4)
                 Divider()
@@ -202,19 +166,44 @@ struct PrizeView: View {
     var body: some View {
         ZStack {
             Color.ink.opacity(0.45).ignoresSafeArea().onTapGesture(perform: close)
-            VStack(spacing: 14) {
-                Image(prize.sticker).resizable().scaledToFit().frame(width: 180, height: 180)
-                    .scaleEffect(shown || reduceMotion ? 1 : 0.4).rotationEffect(.degrees(shown || reduceMotion ? 0 : -18))
-                    .accessibilityHidden(true)
-                Text("Tapos lahat! Bagong sticker!").font(.title2.bold()).multilineTextAlignment(.center)
-                Text(prize.level.map { "Lumaki rin ang puno: \($0) na siya!" } ?? "Nadiligan mo ang puno ng pamilya.").foregroundStyle(Color.mutedInk).multilineTextAlignment(.center)
-                BigButton(title: "Ayos!", action: close)
+            ViewThatFits(in: .vertical) {
+                reveal.fixedSize(horizontal: false, vertical: true)
+                ScrollView { reveal }
             }
-            .padding(24).frame(maxWidth: 340)
-            .background(.white, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
-            .accessibilityAddTraits(.isModal)
+            .padding(.horizontal, 12)
         }
         .foregroundStyle(Color.ink)
-        .onAppear { withAnimation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.5)) { shown = true } }
+        .onAppear { withAnimation(reduceMotion ? nil : .spring(duration: 0.82, bounce: 0.36)) { shown = true } }
+    }
+
+    private var reveal: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                Circle().fill(Color(rgb: 0xffb63e)).offset(y: 6)
+                    .shadow(color: .brown.opacity(0.25), radius: 12, y: 10)
+                Circle().fill(RadialGradient(colors: [.white, Color(rgb: 0xfff5bf), Color(rgb: 0xffca5b)],
+                                            center: .center, startRadius: 10, endRadius: 98))
+                    .overlay(Circle().stroke(.white, lineWidth: 4))
+                ForEach(0..<2) { i in
+                    Image(systemName: "sparkles").font(.title).foregroundStyle(Color(rgb: 0xffac0a))
+                        .offset(x: i == 0 ? -103 : 103, y: i == 0 ? -50 : 50)
+                        .scaleEffect(shown || reduceMotion ? 1 : 0.1)
+                }
+                Image(prize.sticker).resizable().scaledToFit().padding(6)
+                    .shadow(color: .brown.opacity(0.3), radius: 5, y: 9)
+                    .rotationEffect(.degrees(shown || reduceMotion ? -6 : -20))
+                    .rotation3DEffect(.degrees(shown || reduceMotion ? 0 : -92), axis: (x: 0, y: 1, z: 0))
+                    .scaleEffect(shown || reduceMotion ? 1 : 0.46)
+                    .accessibilityLabel(prize.sticker.replacingOccurrences(of: "-", with: " "))
+            }
+            .frame(width: 184, height: 184).padding(.bottom, 14)
+            Text("Tapos lahat! Bagong sticker!").font(.title2.bold()).multilineTextAlignment(.center)
+            Text(prize.level.map { "Lumaki rin ang puno: \($0) na siya!" } ?? "Nadiligan mo ang puno ng pamilya.").foregroundStyle(Color.mutedInk).multilineTextAlignment(.center)
+            BigButton(title: "Ayos!", action: close)
+        }
+        .padding(24).frame(maxWidth: 340)
+        .background(LinearGradient(colors: [Color(rgb: 0xdeefff), .white, .white], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 32, style: .continuous).stroke(.white, lineWidth: 2).allowsHitTesting(false))
+        .accessibilityAddTraits(.isModal)
     }
 }

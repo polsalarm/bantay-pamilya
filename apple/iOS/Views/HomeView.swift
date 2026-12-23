@@ -82,7 +82,7 @@ struct HomeView: View {
             .padding(.horizontal, 16).padding(.vertical, 4)
             .background(.white, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
 
-            if let g = fam.garden { GardenCard(fam: fam, g: g) }
+            if me.routine?.resting != true, let g = fam.garden { GardenCard(fam: fam, g: g) }
             ActivityFeed(fam: fam)
             InviteCard(fam: fam)
             Footer()

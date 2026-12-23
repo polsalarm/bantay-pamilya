@@ -319,12 +319,23 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Punong Mangga: tasks, tree, album */
 .garden, .routine { height: 100%; }
-.garden { display: flex; flex-direction: column; gap: 10px; background: linear-gradient(160deg, #eef5fd, #fff 70%); }
-.garden-tree { width: 78%; max-width: 340px; align-self: center; }
+.garden, .routine { border-radius: 24px; color: #101114; }
+.garden { display: flex; flex-direction: column; gap: 12px; }
+.garden-tree {
+  position: relative; height: clamp(235px, 25vw, 310px); border-radius: 20px; overflow: hidden;
+  background: radial-gradient(ellipse 31% 5% at 50% 91%, #3468a445, transparent),
+    radial-gradient(ellipse at 50% 46%, #fff, transparent 68%), linear-gradient(155deg,#cfe9ff,#eff9ff 62%,#ddeafc);
+}
+.garden-tree canvas, .tree { position: absolute; inset: 0; width: 100%; height: 100%; }
+.garden-tree canvas { touch-action: pan-y pinch-zoom; cursor: grab; }
+.garden-tree canvas:active { cursor: grabbing; }
+.turn-tree { position: absolute; right: 12px; bottom: 12px; border: 1px solid #fff; color: #476684; border-radius: 99px; padding: 2px 9px; background: #ffffffad; font-size: 21px; pointer-events: none; }
 .garden > .grow { flex: none; }
-.tree { width: 100%; display: block; }
-.garden h3 { margin-bottom: 4px; }
-.garden-stage { font-size: 24px; font-weight: 700; }
+.garden h3, .routine h3 { font-size: 18px; margin: 0; }
+.garden-stage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 21px; font-weight: 700; }
+.garden-stage span { color: #126449; font-size: 14px; font-weight: 600; }
+.garden .small, .routine .small { font-size: 14px; }
+.garden .muted, .routine .muted { color: #485669; }
 .meter { height: 10px; border-radius: 99px; background: #dde7f1; overflow: hidden; margin: 8px 0 6px; }
 .meter i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffc53d, #f08c1a); transition: width .6s; }
 .garden-who { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -332,13 +343,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .garden-who button { min-width: 44px; min-height: 40px; border-radius: 99px; }
 .tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .tasks li { display: flex; flex-wrap: wrap; gap: 4px; }
-.task { flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 14px; background: #f6f8fb; border-color: transparent; color: var(--ink); }
+.task { flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 14px; background: #eef3f9; border-color: transparent; color: var(--ink); }
 .task b, .task .small { display: block; }
-.task b { font-size: 15px; }
+.task b { font-size: 16px; }
+.task:disabled { opacity: 1; cursor: default; }
 .task-ic { font-size: 24px; }
 .task .check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #b9c8d8; display: grid; place-items: center; font-weight: 800; color: #fff; flex-shrink: 0; }
 .tasks .done .task { background: var(--green-bg); }
-.tasks .done .check { background: var(--green); border-color: var(--green); animation: pop .35s; }
+.tasks .done .check { background: #126449; border-color: #126449; animation: pop .35s; }
 .more { min-width: 44px; border: 0; font-size: 18px; }
 .swap { flex-basis: 100%; min-height: 44px; }
 .drops { display: flex; gap: 5px; margin-top: 6px; }
@@ -352,7 +364,20 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .cheer { background: #fff5e0; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; }
 .routine.rest { display: flex; gap: 16px; align-items: center; }
 .prize { position: fixed; inset: 0; z-index: 60; background: rgba(16,17,20,.45); display: grid; place-items: center; padding: 20px; }
-.prize > div { background: #fff; border-radius: 28px; padding: 28px; text-align: center; max-width: 360px; animation: pop .45s; }
+.prize > div { background: linear-gradient(#deefff, white 62%); box-shadow: 0 22px 60px #132f5b45, inset 0 0 0 2px white; overflow: auto; max-height: 100%; border-radius: 28px; padding: 28px; text-align: center; max-width: 360px; animation: pop .45s; }
 .prize button { width: 100%; min-height: 52px; margin-top: 16px; }
+.medallion {
+  display: grid; place-items: center; margin: 0 auto 24px; position: relative; width: min(190px,100%); aspect-ratio: 1;
+  border-radius: 50%; border: 4px solid white; background: radial-gradient(#fffdf0,#fff5bf 62%,#ffca5b);
+  box-shadow: 0 6px #ffb63e, 0 16px 20px #77421c30, inset 0 0 0 3px #ffda77;
+}
+.medallion::before, .medallion::after { content: "✦"; position: absolute; top: 12%; left: -10%; color: #ffaa05; font-size: 36px; text-shadow: 12px -11px white; }
+.medallion::after { inset: auto -8% 10% auto; }
+.medallion img { width: 94%; height: auto; filter: drop-shadow(0 9px 5px #94462b40); transform: rotate(-6deg); animation: reveal .86s both; }
+@keyframes reveal {
+  0% { transform: perspective(600px) rotateY(-92deg) scale(.46); }
+  62% { transform: perspective(600px) rotateY(18deg) rotate(6deg) scale(1.14); }
+  100% { transform: perspective(600px) rotateY(0deg) rotate(-6deg); }
+}
 @keyframes pop { from { transform: scale(.8); } 60% { transform: scale(1.06); } }
-@media (prefers-reduced-motion: reduce) { .prize > div, .tasks .done .check { animation: none; } .tree g, .meter i { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .turn-tree { display:none; } .garden-tree canvas { cursor: auto; } .prize > div, .medallion img, .tasks .done .check { animation: none; } .tree g, .meter i { transition: none !important; } }

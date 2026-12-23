@@ -42,6 +42,7 @@ final class AppModel: ObservableObject {
     @Published var sticker: String?
     struct Prize: Equatable { var sticker: String; var level: String? }
     @Published var prize: Prize?
+    private(set) var gardenToast = false
     private var hideToast: Task<Void, Never>?
     @Published var viewer = Shared.viewer
     @Published var scanFor: Member?
@@ -79,6 +80,7 @@ final class AppModel: ObservableObject {
             let old = fam
             fam = next
             if let old, old.viewer == next.viewer { celebrate(from: old, to: next) }
+            else { prize = nil }
             error = nil
             if let me = next.members.first(where: \.isSelf) { Shared.viewerShort = me.short }
             await LiveActivities.sync(next)
@@ -93,13 +95,20 @@ final class AppModel: ObservableObject {
 
     /// A new sticker or a taller tree since the last look. Never over an active alert.
     private func celebrate(from old: FamilyResponse, to next: FamilyResponse) {
-        guard !next.members.contains(where: { Derived($0).activeAlert != nil }) else { return }
+        guard !next.members.contains(where: { Derived($0).activeAlert != nil || ($0.isSelf && $0.routine?.resting == true) }) else {
+            prize = nil
+            if gardenToast { toast = nil }
+            celebrating = false
+            sticker = nil
+            return
+        }
         func mine(_ f: FamilyResponse) -> [String] { f.members.first(where: \.isSelf)?.routine?.stickers ?? [] }
         let level = (next.garden?.stage ?? 0) > (old.garden?.stage ?? 0) ? next.garden?.name : nil
         if mine(next).count > mine(old).count, let new = mine(next).last {
             prize = Prize(sticker: new, level: level); reward += 1
         } else if let level {
             show("Lumaki ang Punong Mangga: \(level) na siya!", thankYou: true, sticker: "pamilya")
+            gardenToast = true
         }
     }
     func doTask(_ t: RoutineTask) {
@@ -117,9 +126,10 @@ final class AppModel: ObservableObject {
 
     func show(_ text: String, thankYou: Bool = false, sticker art: String? = nil) {
         hideToast?.cancel()
-        celebrating = thankYou
+        gardenToast = false
         // No cute art while someone in the family needs help.
         let calm = !(fam?.members ?? []).contains { Derived($0).activeAlert != nil }
+        celebrating = calm && thankYou
         sticker = calm ? art : nil
         if thankYou { reward += 1 }
         toast = text
@@ -295,6 +305,7 @@ struct RootView: View {
                 .padding(.bottom, 96) // sits above the tab bar
                 .transition(reduceMotion ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
                 .onTapGesture { model.toast = nil }
+                .allowsHitTesting(!model.gardenToast)
             }
         }
         .overlay { if let p = model.prize { PrizeView(prize: p) { model.prize = nil } } }
