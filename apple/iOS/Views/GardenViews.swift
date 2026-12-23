@@ -25,6 +25,13 @@ struct TreeMeter: View {
             .accessibilityHidden(true)
             Text(g.next.map { "\($0.at - g.total) gawain na lang, \($0.name) na! Hindi ito nalalanta." } ?? "Hitik sa bunga! Salamat sa buong pamilya.")
                 .font(.footnote).foregroundStyle(Color.mutedInk)
+            let week = g.week.map { " · \($0) ngayong linggo" } ?? ""
+            Text("\(g.total) gawain mula nang itanim\(week)").font(.subheadline.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
+            if let next = g.nextDecor, let at = next.at {
+                Text("\(at - g.total) na lang, may \(next.name) na!")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.okGreen)
+            }
         }
     }
 }
@@ -198,6 +205,7 @@ struct PrizeView: View {
             }
             .frame(width: 184, height: 184).padding(.bottom, 14)
             Text("Tapos lahat! Bagong sticker!").font(.title2.bold()).multilineTextAlignment(.center)
+            if let news = prize.news { Text(news).font(.headline) }
             Text(prize.level.map { "Lumaki rin ang puno: \($0) na siya!" } ?? "Nadiligan mo ang puno ng pamilya.").foregroundStyle(Color.mutedInk).multilineTextAlignment(.center)
             BigButton(title: "Ayos!", action: close)
         }

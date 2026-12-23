@@ -11,11 +11,22 @@ struct FamilyResponse: Codable {
     var roster: [RosterEntry]
     var members: [Member]
     var garden: Garden? = nil
+    var demoKey: String? = nil
 }
 
 /// "Punong Mangga": the tree the whole family grows (web/lib/tasks.js).
 struct Garden: Codable, Hashable {
     struct Next: Codable, Hashable { var name: String; var at: Int }
+    struct Detail: Codable, Hashable { var id, name: String; var at: Int? }
+    struct Flower: Codable, Hashable {
+        var member: String?
+        var short, day: String
+        var label: String { "\(member == nil ? "Kapamilya" : short), \(day)" }
+    }
+    var week: Int?
+    var decor: [Detail]?
+    var nextDecor, season: Detail?
+    var flowers: [Flower]?
     var today: Int; var total: Int; var stage: Int; var name: String; var from: Int; var next: Next?
 }
 struct RoutineTask: Codable, Hashable, Identifiable {

@@ -9,20 +9,42 @@ struct MangoTree: View {
     @Environment(\.scenePhase) private var phase
     @State private var visible = false
 
+    private var sky: [Color] {
+        let rgb: [Int] = switch g.season?.id {
+        case "pasko": [0x5175a5,0xa9c8ee,0xfce1ba]
+        case "tag-init": [0x92dfff,0xfff4d2]
+        case "tag-ulan": [0x9bb7cf,0xe0f3f9]
+        default: [0xcfe9ff,0xeff9ff,0xddeafc]
+        }
+        return rgb.map { Color(Sculpture.color($0)) }
+    }
+
     var body: some View {
+        let family = model.fam?.family.name ?? "Pamilya"
+        let items = (g.decor ?? []).map { $0.id == "karatula" ? $0.name + " " + family : $0.name }
+        let labels = (g.flowers ?? []).map { "Bulaklak ni " + $0.label }
         let quiet = reduced || model.prize != nil || model.fam?.members.contains(where: { Derived($0, now: model.now).activeAlert != nil }) == true
         ZStack(alignment: .bottomTrailing) {
-            LinearGradient(colors: [Color(rgb: 0xcfe9ff), Color(rgb: 0xeff9ff), Color(rgb: 0xddeafc)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-            RadialGradient(colors: [.white, .clear], center: .center, startRadius: 18, endRadius: 185)
+            LinearGradient(colors: sky, startPoint: .top, endPoint: .bottom)
+            if g.season?.id == "amihan" || g.season == nil {
+                RadialGradient(colors: [.white, .clear], center: .center, startRadius: 18, endRadius: 185)
+            }
             Ellipse().fill(Color(rgb: 0x3468a4).opacity(0.24))
                 .frame(width: height * 0.6, height: 10).blur(radius: 6)
                 .frame(maxWidth: .infinity).padding(.bottom, height * 0.065)
-            IslandView(stage: g.stage, today: g.today, quiet: quiet, running: visible && phase == .active)
+            IslandView(g: g, family: family, quiet: quiet, running: visible && phase == .active)
             if !quiet {
                 Image(systemName: "arrow.left.and.right").font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.blueGrey).frame(width: 42, height: 32)
                     .background(.white.opacity(0.78), in: Capsule()).padding(10)
+                    .allowsHitTesting(false)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if let season = g.season {
+                Text(String(season.name.prefix { $0 != "," })).font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.blueGrey).padding(.vertical, 5).padding(.horizontal, 10)
+                    .background(.white.opacity(0.9), in: Capsule()).padding(10)
                     .allowsHitTesting(false)
             }
         }
@@ -31,17 +53,18 @@ struct MangoTree: View {
         .onScrollVisibilityChange(threshold: 0.05) { visible = $0 }
         .onDisappear { visible = false }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Punong Mangga: \(g.name), \(g.today) mangga ngayong araw")
+        .accessibilityLabel((["Punong Mangga: \(g.name), \(g.today) mangga ngayong araw", g.season?.name ?? ""] + items + labels).joined(separator: ". "))
     }
 }
 
 private struct IslandView: UIViewRepresentable {
-    let stage, today: Int
+    let g: Garden
+    let family: String
     let quiet, running: Bool
 
     func makeUIView(context: Context) -> IslandRenderer { IslandRenderer(frame: .zero) }
     func updateUIView(_ view: IslandRenderer, context: Context) {
-        view.update(stage: min(4, max(0, stage)), today: today, quiet: quiet, running: running)
+        view.update(g, family: family, quiet: quiet, running: running)
     }
     static func dismantleUIView(_ view: IslandRenderer, coordinator: ()) { view.stop() }
 }
@@ -51,6 +74,11 @@ private struct IslandView: UIViewRepresentable {
 private struct Sculpture: Decodable {
     typealias Parts = [[Float]]
     let clouds, glint, island, seed, sprout, sapling, tree, crown, mango: Parts
+    struct Piece: Decodable { let parts: Parts; let pos: [Float]; let parent: String }
+    let decor: [String: Piece]
+    let members: [String: Int]
+    let palette: [Int]
+    let lights, glow, summer, flower, spots: Parts
     let fruit: [[[Float]]]
 
     static let shared: Sculpture = {
@@ -65,7 +93,16 @@ private struct Sculpture: Decodable {
 
     // Pinch the leaf tips and bend the mango away from its stalk.
     static func shapedSphere(_ kind: Int) -> SCNGeometry {
-        if kind == 0 || kind == 2 {
+        if kind == 4 { return SCNBox(width: 2, height: 2, length: 2, chamferRadius: 0.05) }
+        if kind == 7 {
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: -1, y: -1))
+            path.addLine(to: CGPoint(x: 1, y: -1))
+            path.addLine(to: CGPoint(x: 0, y: 1))
+            path.close()
+            return SCNShape(path: path, extrusionDepth: 2)
+        }
+        if kind == 0 || kind == 2 || kind == 5 || kind == 6 {
             let sphere = SCNSphere(radius: 1)
             sphere.segmentCount = kind == 2 ? 24 : 12
             return sphere
@@ -88,20 +125,23 @@ private struct Sculpture: Decodable {
                            elements: [.init(indices: indices, primitiveType: .triangles)])
     }
 
-    static let shapes = (0...3).map(shapedSphere)
-    func build(_ parts: Parts) -> SCNNode {
+    static let shapes = (0...7).map(shapedSphere)
+    func build(_ parts: Parts, petals: Int = 0) -> SCNNode {
         let node = SCNNode()
         var materials: [Int: SCNMaterial] = [:]
         for part in parts {
             let geometry = Self.shapes[Int(part[0])].copy() as! SCNGeometry
-            let rgb = Int(part[1])
-            if materials[rgb] == nil {
+            let kind = Int(part[0])
+            let rgb = part[1] < 0 ? petals : Int(part[1])
+            let key = kind << 24 | rgb
+            if materials[key] == nil {
                 let material = SCNMaterial()
                 material.diffuse.contents = Self.color(rgb)
-                material.lightingModel = .lambert
-                materials[rgb] = material
+                material.lightingModel = kind == 5 || kind == 6 ? .constant : .lambert
+                if kind == 6 { material.transparency = 0.22; material.writesToDepthBuffer = false }
+                materials[key] = material
             }
-            geometry.firstMaterial = materials[rgb]
+            geometry.firstMaterial = materials[key]
             let piece = SCNNode(geometry: geometry)
             piece.position = SCNVector3(part[2],part[3],part[4])
             piece.scale = SCNVector3(part[5],part[6],part[7])
@@ -115,6 +155,11 @@ private struct Sculpture: Decodable {
 
 private final class IslandRenderer: SCNView {
     private let island = SCNNode(), plant = SCNNode(), eye = SCNNode()
+    private let extras = SCNNode(), branches = SCNNode()
+    private var birds = [SCNNode](), rain = [SCNNode](), growing = [(SCNNode, Float)]()
+    private let tooltip = UILabel()
+    private var flowerNodes = [SCNNode]()
+    private var garden: Garden?, familyName = "", watering = false
     private var sky = SCNNode()
     private var foliage = SCNNode(), fruit = [SCNNode](), particles = [SCNNode]()
     private var stage = -1, today = 0, previous = 0
@@ -172,6 +217,8 @@ private final class IslandRenderer: SCNView {
         root.addChildNode(island)
         island.addChildNode(model.build(model.island))
         island.addChildNode(plant)
+        island.addChildNode(extras)
+        plant.addChildNode(branches)
         let mango = model.build(model.mango)
         for _ in 0..<12 {
             let node = mango.clone()
@@ -199,6 +246,14 @@ private final class IslandRenderer: SCNView {
         let drag = UIPanGestureRecognizer(target: self, action: #selector(turn))
         drag.delegate = rotationDelegate
         addGestureRecognizer(drag)
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(identify)))
+        tooltip.backgroundColor = .white
+        tooltip.font = .preferredFont(forTextStyle: .footnote)
+        tooltip.textColor = Sculpture.color(0x183c35)
+        tooltip.textAlignment = .center
+        tooltip.clipsToBounds = true
+        tooltip.isHidden = true
+        addSubview(tooltip)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -238,13 +293,144 @@ private final class IslandRenderer: SCNView {
         eye.camera?.orthographicScale = max(height/2, 2.26*Double(bounds.height/max(bounds.width,1)))
     }
 
-    func update(stage next: Int, today count: Int, quiet: Bool, running: Bool) {
-        guard stage != next || today != count || self.quiet != quiet || self.running != running else { return }
-        let animate = stage >= 0 && running && self.running && !quiet && (next > stage || count > today)
+    @objc private func identify(_ tap: UITapGestureRecognizer) {
+        let point = tap.location(in: self)
+        var nearest: CGFloat = 17
+        tooltip.isHidden = true
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(hideLabel), object: nil)
+        for (i,node) in flowerNodes.enumerated() {
+            let p = projectPoint(node.convertPosition(SCNVector3(0,0.35,0), to: nil))
+            let distance = hypot(CGFloat(p.x)-point.x,CGFloat(p.y)-point.y)
+            guard distance < nearest else { continue }
+            nearest = distance
+            tooltip.text = garden?.flowers?[i].label
+            tooltip.sizeToFit()
+            let h = tooltip.bounds.height + 12
+            tooltip.layer.cornerRadius = h/2
+            tooltip.frame = CGRect(x: 10, y: bounds.height-h-10, width: min(tooltip.bounds.width+20,bounds.width-20), height: h)
+            tooltip.isHidden = false
+        }
+        if !tooltip.isHidden { perform(#selector(hideLabel), with: nil, afterDelay: 2.6) }
+    }
+
+    @objc private func hideLabel() { tooltip.isHidden = true }
+
+    private func sign(_ name: String) -> SCNNode {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 768, height: 144)).image { _ in
+            let rect = CGRect(x: 0, y: 0, width: 768, height: 144)
+            Sculpture.color(0xffe4a3).setFill()
+            UIRectFill(rect)
+            let label = UILabel(frame: rect.insetBy(dx: 16, dy: 0))
+            label.textAlignment = .center
+            label.font = .boldSystemFont(ofSize: 94)
+            label.textColor = Sculpture.color(0x532d20)
+            label.text = name
+            label.adjustsFontSizeToFitWidth = true
+            label.minimumScaleFactor = 0.2
+            label.drawText(in: rect.insetBy(dx: 16, dy: 0))
+        }
+        let face = SCNPlane(width: 1.71, height: 0.34)
+        face.firstMaterial?.lightingModel = .constant
+        face.firstMaterial?.diffuse.contents = image
+        let node = SCNNode(geometry: face)
+        node.position = SCNVector3(0,0.08,0.067)
+        return node
+    }
+
+    private func populate(_ g: Garden, family: String, animate: Bool) {
+        for node in extras.childNodes + branches.childNodes { node.removeFromParentNode() }
+        hideLabel()
+        flowerNodes.removeAll()
+        birds.removeAll()
+        growing.removeAll()
+        for item in g.decor ?? [] {
+            let reveal = animate && garden?.decor?.contains(where: { $0.id == item.id }) == false
+            for key in item.id == "ibon" ? ["perch","maya","ibon"] : [item.id] {
+                guard let spec = model.decor[key] else { continue }
+                let node = model.build(spec.parts)
+                (spec.parent == "plant" ? branches : extras).addChildNode(node)
+                node.position = SCNVector3(spec.pos[0],spec.pos[1],spec.pos[2])
+                switch key {
+                case "bangko": node.eulerAngles.y = -0.36
+                case "bahay-kubo": node.eulerAngles.y = 0.32
+                case "karatula": node.addChildNode(sign(family))
+                case "parol":
+                    if g.season?.id == "pasko" { node.addChildNode(model.build(model.glow)) }
+                    if stage < 3 {
+                        node.position = stage == 1 ? SCNVector3(-0.37,0.78,0.14) : SCNVector3(-0.61,1.04,0.26)
+                        node.scale = SCNVector3(0.68,0.68,0.68)
+                    }
+                case "ibon", "maya": birds.append(node)
+                default: break
+                }
+                if reveal && key != "perch" { growing.append((node,node.scale.x)) }
+            }
+        }
+        if let season = g.season?.id, season == "pasko" || season == "tag-init" {
+            let garland = model.build(season == "pasko" ? model.lights : model.summer)
+            let s: Float = [0.27,0.46,0.7,1,1.08][stage]
+            garland.scale = SCNVector3(s,s,s)
+            garland.position.y = [0.24,0.26,0.2,0,0][stage]
+            branches.addChildNode(garland)
+        }
+        let old = garden?.flowers ?? [], flowers = g.flowers ?? []
+        let shifted = old.count == 21 && flowers.count == 21 && old != flowers && old.dropFirst().elementsEqual(flowers.dropLast())
+        for (i,f) in flowers.prefix(model.spots.count).enumerated() {
+            let p = model.spots[i]
+            let hash = (f.member ?? "").utf8.reduce(UInt32(0)) { ($0 &* 31) &+ UInt32($1) }
+            let index = f.member.map { model.members[$0] ?? Int(hash % 5) } ?? 5
+            let node = model.build(model.flower, petals: model.palette[index])
+            node.position = SCNVector3(p[0],p[1],p[2])
+            node.scale = SCNVector3(p[3],p[3],p[3])
+            extras.addChildNode(node)
+            flowerNodes.append(node)
+            if animate && garden?.flowers != nil && (i >= old.count || (shifted && i == 20)) {
+                growing.append((node,p[3]))
+            }
+        }
+        if g.season?.id == "tag-ulan" && rain.isEmpty {
+            let drop = model.build([[0,0x689fc7,0,0,0,1,1,1,0,0]])
+            for _ in 0..<38 {
+                let n = drop.clone()
+                n.eulerAngles.z = -0.13
+                n.opacity = 0.54
+                n.castsShadow = false
+                scene?.rootNode.addChildNode(n)
+                rain.append(n)
+            }
+        }
+    }
+
+    private func weather(_ time: Double) {
+        let breeze = !quiet && garden?.season?.id == "amihan"
+        foliage.eulerAngles.z = breeze ? Float(0.042 * sin(time * 2.4)) : 0
+        for (i,node) in birds.enumerated() {
+            let phase = (time + Double(i)*2.4).truncatingRemainder(dividingBy: 5.1)
+            let hop = quiet ? 0 : Float(sin(min(1,phase/0.46) * .pi))
+            node.position.y = 1.96 + hop*0.18
+            node.eulerAngles.z = hop * (i == 0 ? 0.12 : -0.12)
+        }
+        let shower = garden?.season?.id == "tag-ulan" && !quiet ? min(1,max(0,0.85+sin(time*0.6))) : 0
+        if !rain.isEmpty { backgroundColor = Sculpture.color(0x25416a).withAlphaComponent(0.27*shower) }
+        for (i,node) in rain.enumerated() {
+            node.isHidden = shower == 0
+            if node.isHidden { continue }
+            let f = Float((Double(i)*0.618 + time*0.59).truncatingRemainder(dividingBy: 1))
+            let s = Float(shower) * sin(f * .pi)
+            node.position = SCNVector3(3.65*sin(Float(i)*17)-f*0.6,eye.position.y-0.05-6.5*f,i%5 == 0 ? 1.9 : -1.5)
+            node.scale = SCNVector3(0.019*s,0.102*s,0.019*s)
+        }
+    }
+
+    func update(_ g: Garden, family: String, quiet: Bool, running: Bool) {
+        let next = min(4,max(0,g.stage)), count = g.today
+        guard garden != g || familyName != family || self.quiet != quiet || self.running != running else { return }
+        let animate = stage >= 0 && running && self.running && !quiet && familyName == family
+        watering = animate && (next > stage || count > today)
         level = animate && next > stage
-        start = animate ? CACurrentMediaTime() : -.infinity
+        start = watering ? CACurrentMediaTime() : -.infinity
         self.quiet = quiet
-        isUserInteractionEnabled = !quiet
+        gestureRecognizers?.first(where: { $0 is UIPanGestureRecognizer })?.isEnabled = !quiet
         self.running = running
         previous = today
         today = count
@@ -256,6 +442,15 @@ private final class IslandRenderer: SCNView {
             plant.addChildNode(foliage)
             frameTree()
         }
+        if garden?.decor != g.decor || garden?.season != g.season || garden?.flowers != g.flowers || garden?.stage != g.stage || familyName != family {
+            populate(g, family: family, animate: animate)
+            if !growing.isEmpty { start = CACurrentMediaTime() }
+        } else {
+            for (node,base) in growing { node.scale = SCNVector3(base,base,base) }
+            growing.removeAll()
+        }
+        garden = g
+        familyName = family
         for (i,node) in fruit.enumerated() {
             node.isHidden = i >= count
             let p = model.fruit[stage][i]
@@ -281,7 +476,13 @@ private final class IslandRenderer: SCNView {
         let rise = level ? pop((t-0.22)/0.83) : 1
         let size: Float = stage == 3 ? 0.87 : 1
         let s = size*(0.68+0.32*rise)
-        let bounce = 1 - 0.055*pulse((t-0.2)/0.16) + 0.065*pulse((t-0.36)/0.32)
+        weather(now)
+        for (node, base) in growing {
+            let scale = base * pop((t-0.12)/0.78)
+            node.scale = SCNVector3(scale,scale,scale)
+        }
+        if t >= 1.35 { growing.removeAll() }
+        let bounce: Float = !watering ? 1 : 1 - 0.055*pulse((t-0.2)/0.16) + 0.065*pulse((t-0.36)/0.32)
         plant.scale = SCNVector3(s/bounce,s*bounce,s/bounce)
         plant.eulerAngles.z = quiet ? 0 : Float(0.021*sin(now*1.55))
         for (i,node) in fruit.enumerated() where i < today && i >= previous {
@@ -304,7 +505,7 @@ private final class IslandRenderer: SCNView {
         for (i,node) in particles.enumerated() {
             let drop = i<10, a = Float(i)*2.4
             let u = drop ? (t-Float(i)*0.035)/0.48 : (t-0.22-Float(i%5)*0.032)/0.94
-            node.isHidden = !(u>0 && u<1 && (drop || level))
+            node.isHidden = !(watering && u>0 && u<1 && (drop || level))
             if node.isHidden { continue }
             let f = sin(u * .pi)
             let center = eye.position.y-3.45

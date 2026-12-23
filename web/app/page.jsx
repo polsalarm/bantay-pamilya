@@ -52,7 +52,8 @@ export default function Dashboard() {
   const [rx, setRx] = useState(null); // { memberId, auto }
   const lastEvent = useRef(null);
   const lastFam = useRef(null);
-  const [levelUp, setLevelUp] = useState(null);
+  const gardenTimer = useRef(null);
+  const [gardenNews, setGardenNews] = useState(null);
   const [prize, setPrize] = useState(null); // { sticker, level }
   const joinKey = useRef(undefined); // ?family=main opens a shared demo family, once
 
@@ -84,16 +85,37 @@ export default function Dashboard() {
     lastEvent.current = newest;
     // A new sticker or a taller tree since the last look, for the same person.
     const old = lastFam.current;
+    // Undo corrects the counts. Keep milestones already seen in this family
+    // until an explicit reset, even when a correction crosses a threshold.
+    if (old?.garden && old.demoKey === next.demoKey && old.family.code === next.family.code) {
+      const before = old.garden, g = next.garden;
+      if (g.stage < before.stage) {
+        g.stage = before.stage;
+        g.name = before.name;
+        g.from = before.from;
+        g.next = before.next;
+      }
+      if (g.decor && g.decor.length < before.decor?.length) {
+        g.decor = before.decor;
+        g.nextDecor = before.nextDecor;
+      }
+    }
     lastFam.current = next;
     const quiet = next.members.some((m) => (m.isSelf && m.routine?.resting) || (m.events.some((e) => e.type === "unwell") && derive(m, Date.now()).activeAlert));
     if (quiet || !old || old.viewer !== next.viewer || old.demoKey !== next.demoKey) {
       setPrize(null);
-      setLevelUp(null);
+      setGardenNews(null);
     } else {
       const mine = (f) => f.members.find((m) => m.isSelf)?.routine.stickers ?? [];
       const level = next.garden.stage > old.garden.stage ? next.garden.name : null;
-      if (mine(next).length > mine(old).length) setPrize({ sticker: mine(next).at(-1), level });
-      else if (level) { setLevelUp(level); setTimeout(() => setLevelUp(null), 1400); }
+      const added = old.garden.decor && next.garden.decor?.find(d => !old.garden.decor.some(prev => prev.id === d.id));
+      const news = added ? `Bagong dekorasyon: ${added.name}!` : level ? `Lumaki ang Punong Mangga: ${level} na siya! 🥭` : null;
+      if (mine(next).length > mine(old).length) setPrize({ sticker: mine(next).at(-1), level, news: added && news });
+      else if (news) {
+        clearTimeout(gardenTimer.current);
+        setGardenNews(news);
+        gardenTimer.current = setTimeout(() => setGardenNews(null), 3000);
+      }
     }
     setFam(next);
   }, [viewer]);
@@ -155,7 +177,7 @@ export default function Dashboard() {
     },
   };
   const switchViewer = (id) => { setViewer(id); localStorage.setItem("bl.viewer", id); lastEvent.current = null; };
-  const reset = async () => { await fetch("/api/family", { method: "DELETE" }); switchViewer("ana"); go(null); };
+  const reset = async () => { await fetch("/api/family", { method: "DELETE" }); lastFam.current = null; switchViewer("ana"); go(null); };
 
   const demoTarget = current || fam.members.find((m) => m.id === "lola") || fam.members[0];
   const dt = ds[demoTarget.id];
@@ -212,7 +234,7 @@ export default function Dashboard() {
       </div>
 
       {prize && !fam.members.some((m) => ds[m.id].activeAlert) && <Prize {...prize} onClose={() => setPrize(null)} />}
-      {levelUp && !toast && !prize && <div className="toast" role="status" style={{ pointerEvents: "none" }}>Lumaki ang Punong Mangga: {levelUp} na siya! 🥭</div>}
+      {gardenNews && !toast && !prize && !fam.members.some(m => ds[m.id].activeAlert) && <div className="toast" role="status" style={{ pointerEvents: "none" }}>{gardenNews}</div>}
       {toast && <div className="toast">{toast}</div>}
       {rxMember && <RxCapture member={rxMember} viewerName={me.short} autoSample={rx.auto} onClose={() => setRx(null)} onSaved={load} />}
     </div>

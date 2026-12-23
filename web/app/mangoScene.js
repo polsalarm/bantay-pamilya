@@ -1,4 +1,10 @@
 import {
+  BoxGeometry,
+  CanvasTexture,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  SRGBColorSpace,
+  Vector3,
   Color,
   DirectionalLight,
   Group,
@@ -24,6 +30,15 @@ const pulse = (t) => Math.sin(clamp(t) * Math.PI);
 const pop = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 
 function shape(kind) {
+  if (kind === 4 || kind === 7) {
+    const box = new BoxGeometry(2, 2, 2);
+    const p = box.attributes.position;
+    if (kind === 7) {
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setX(i, 0);
+      box.computeVertexNormals();
+    }
+    return box;
+  }
   const geometry = new SphereGeometry(1, kind === 2 ? 24 : 12, kind === 2 ? 14 : 8);
   const pos = geometry.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -59,7 +74,9 @@ export function createGarden(canvas) {
   scene.add(new HemisphereLight(0xffffff, 0xffdfef, 1.65), sunlight, rim, island);
   island.add(plant);
 
-  const shapes = [0, 1, 2, 3].map(shape);
+  const shapes = [0, 1, 2, 3, 4, 5, 6, 7].map(shape);
+  const bulb = new MeshBasicMaterial();
+  const halo = new MeshBasicMaterial({ transparent: true, opacity: 0.22, depthWrite: false });
   const clay = new MeshLambertMaterial();
   const transform = new Object3D(),
     color = new Color();
@@ -68,8 +85,8 @@ export function createGarden(canvas) {
     return shapes.flatMap((geometry, kind) => {
       const subset = parts.filter((p) => p[0] === kind);
       if (!subset.length) return [];
-      const mesh = new InstancedMesh(geometry, clay, subset.length * count);
-      mesh.castShadow = mesh.receiveShadow = true;
+      const mesh = new InstancedMesh(geometry, kind === 5 ? bulb : kind === 6 ? halo : clay, subset.length * count);
+      mesh.castShadow = mesh.receiveShadow = kind !== 5 && kind !== 6;
       mesh.frustumCulled = false;
       parent.add(mesh);
       const local = subset.map(([, c, x, y, z, w, h, d, roll, yaw], j) => {
@@ -104,6 +121,158 @@ export function createGarden(canvas) {
     scene.add(p);
     return p;
   });
+  // Rebuild the small, variable layer only when the garden changes.
+  const extras = new Group(),
+    branches = new Group();
+  island.add(extras);
+  plant.add(branches);
+  let sign,
+    season,
+    snapshot,
+    flowers = [],
+    growing = [],
+    birds = [];
+  function nameplate(parent, name) {
+    const label = document.createElement("canvas");
+    label.width = 768;
+    label.height = 144;
+    const ctx = label.getContext("2d");
+    ctx.fillStyle = "#ffe4a3";
+    ctx.fillRect(0, 0, 768, 144);
+    ctx.fillStyle = "#532d20";
+    ctx.font = "bold 94px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(name, 384, 105, 720);
+    const map = new CanvasTexture(label);
+    map.colorSpace = SRGBColorSpace;
+    sign = new Mesh(new PlaneGeometry(1.71, 0.34), new MeshBasicMaterial({ map }));
+    sign.position.set(0, 0.08, 0.067);
+    parent.add(sign);
+  }
+  function clearExtras() {
+    for (const group of [extras, branches]) {
+      group.traverse((node) => {
+        if (node.isInstancedMesh) node.dispose();
+      });
+      group.clear();
+    }
+    if (sign) {
+      sign.material.map.dispose();
+      sign.material.dispose();
+      sign.geometry.dispose();
+      sign = null;
+    }
+    birds = [];
+    growing = [];
+    flowers = [];
+  }
+  function populate(g, name, animate) {
+    clearExtras();
+    season = g.season?.id;
+    for (const { id } of g.decor ?? []) {
+      const reveal = animate && snapshot.decor && !snapshot.decor.some((d) => d.id === id);
+      for (const key of id === "ibon" ? ["perch", "maya", "ibon"] : [id]) {
+        const spec = model.decor[key];
+        if (!spec) continue;
+        const group = new Group();
+        (spec.parent === "plant" ? branches : extras).add(group);
+        group.position.set(...spec.pos);
+        batch(group, spec.parts);
+        if (key === "bangko") group.rotation.y = -0.36;
+        if (key === "bahay-kubo") group.rotation.y = 0.32;
+        if (key === "karatula") nameplate(group, name);
+        if (key === "parol") {
+          if (season === "pasko") batch(group, model.glow);
+          if (stage < 3) group.position.set(-0.61, 1.04, 0.26);
+          if (stage === 1) group.position.set(-0.37, 0.78, 0.14);
+          if (stage < 3) group.scale.setScalar(0.68);
+        }
+        if (key === "maya" || key === "ibon") birds.push(group);
+        if (reveal && key !== "perch") growing.push([group, group.scale.x]);
+      }
+    }
+    if (season === "pasko" || season === "tag-init") {
+      const garland = new Group();
+      branches.add(garland);
+      const s = [0.27, 0.46, 0.7, 1, 1.08][stage];
+      garland.scale.setScalar(s);
+      garland.position.y = [0.24, 0.26, 0.2, 0, 0][stage];
+      batch(garland, season === "pasko" ? model.lights : model.summer);
+    }
+    const bed = [];
+    const old = snapshot?.flowers;
+    const entries = g.flowers ?? [];
+    // The API's rolling window can stay at 21 when a new flower arrives.
+    const shifted =
+      old?.length === 21 &&
+      entries.length === 21 &&
+      entries.some((f, i) => f.day !== old[i].day || f.member !== old[i].member) &&
+      old.slice(1).every((f, i) => f.day === entries[i].day && f.member === entries[i].member);
+    entries.forEach(({ member, short, day }, i) => {
+      const [x, y, z, s] = model.spots[i];
+      let hash = 0;
+      for (const byte of new TextEncoder().encode(member ?? "")) hash = (hash * 31 + byte) >>> 0;
+      const rgb = model.palette[member == null ? 5 : (model.members[member] ?? hash % 5)];
+      const fresh = animate && old && (i >= old.length || (shifted && i === 20));
+      const parts = fresh ? [] : bed;
+      for (const [kind, c, u, v, w, a, b, d, r, h] of model.flower) {
+        parts.push([
+          kind,
+          c < 0 ? rgb : c,
+          (fresh ? 0 : x) + u * s,
+          (fresh ? 0 : y) + v * s,
+          (fresh ? 0 : z) + w * s,
+          a * s,
+          b * s,
+          d * s,
+          r,
+          h,
+        ]);
+      }
+      if (fresh) {
+        const bud = new Group();
+        bud.position.set(x, y, z);
+        extras.add(bud);
+        batch(bud, parts);
+        growing.push([bud, 1]);
+      }
+      flowers.push({
+        point: new Vector3(x, y + 0.35 * s, z),
+        label: (member == null ? "Kapamilya" : short) + " · " + day,
+      });
+    });
+    batch(extras, bed);
+  }
+  const rain = new InstancedMesh(
+    shapes[0],
+    new MeshBasicMaterial({ color: 0x689fc7, transparent: true, opacity: 0.54 }),
+    38,
+  );
+  rain.frustumCulled = false;
+  scene.add(rain);
+  function weather(time, t) {
+    for (const [group, s] of growing) group.scale.setScalar(s * pop(clamp((t - 0.12) / 0.78)));
+    if (t >= 1) growing.length = 0;
+    birds.forEach((node, i) => {
+      const hop = reduced ? 0 : pulse(((time + i * 2.4) % 5.1) / 0.46);
+      node.position.y = 1.96 + hop * 0.18;
+      node.rotation.z = hop * (i ? -0.12 : 0.12);
+    });
+    const shower = season === "tag-ulan" && !reduced ? clamp(0.85 + Math.sin(time * 0.6)) : 0;
+    if (shower || rain.visible) canvas.parentElement.style.setProperty("--shower", String(shower * 0.27));
+    rain.visible = shower > 0;
+    if (!rain.visible) return;
+    for (let i = 0; i < rain.count; i++) {
+      const f = (i * 0.618 + time * 0.59) % 1;
+      const s = shower * pulse(f);
+      transform.position.set(3.65 * Math.sin(i * 17) - f * 0.6, centers[stage] + 3.4 - 6.5 * f, i % 5 ? -1.5 : 1.9);
+      transform.rotation.set(0, 0, -0.13);
+      transform.scale.set(0.019 * s, 0.102 * s, 0.019 * s);
+      transform.updateMatrix();
+      rain.setMatrixAt(i, transform.matrix);
+    }
+    rain.instanceMatrix.needsUpdate = true;
+  }
   let foliage = [],
     stage,
     today,
@@ -136,10 +305,14 @@ export function createGarden(canvas) {
     const active = t < 1.35;
     const rise = level ? pop(clamp((t - 0.22) / 0.83)) : 1;
     const size = stage === 3 ? 0.87 : 1;
-    const bounce = 1 - 0.055 * pulse((t - 0.2) / 0.16) + 0.065 * pulse((t - 0.36) / 0.32);
+    const bounce = !watering ? 1 : 1 - 0.055 * pulse((t - 0.2) / 0.16) + 0.065 * pulse((t - 0.36) / 0.32);
     const scale = size * (0.68 + 0.32 * rise);
     plant.scale.set(scale / bounce, scale * bounce, scale / bounce);
     plant.rotation.z = reduced ? 0 : 0.021 * Math.sin(now * 0.00155);
+    foliage.forEach(({ mesh }) => {
+      mesh.rotation.z = !reduced && season === "amihan" ? 0.042 * Math.sin(now * 0.0024) : 0;
+    });
+    weather(now / 1000, t);
     island.rotation.y = angle;
     const half = Math.max(heights[stage] / 2, (2.26 * height) / width);
     const cloudScale = heights[stage] / 5;
@@ -172,7 +345,7 @@ export function createGarden(canvas) {
     particles.forEach((p, i) => {
       const drop = i < 10;
       const u = drop ? (t - i * 0.035) / 0.48 : (t - 0.22 - (i % 5) * 0.032) / 0.94;
-      p.visible = u > 0 && u < 1 && (drop || level);
+      p.visible = watering && u > 0 && u < 1 && (drop || level);
       if (!p.visible) return;
       const a = i * 2.4;
       const s = pulse(u);
@@ -191,11 +364,15 @@ export function createGarden(canvas) {
       }
     });
   }
-  function update(nextStage, nextToday, quiet) {
-    if (stage === nextStage && today === nextToday && reduced === quiet) return;
+  function update(g, name, quiet) {
+    const { stage: nextStage, today: nextToday } = g;
+    const key = JSON.stringify([nextStage, nextToday, g.decor, g.flowers, g.season, name, quiet]);
+    if (key === snapshot?.key) return;
+    canvas.title = "";
     dirty = true;
-    const animate = visible && !quiet && today != null && (nextToday > today || nextStage > stage);
-    start = animate ? performance.now() : -Infinity;
+    const animate = visible && !quiet && today != null;
+    const water = animate && (nextToday > today || nextStage > stage);
+    start = water ? performance.now() : -Infinity;
     level = animate && nextStage > stage;
     previous = today ?? nextToday;
     today = nextToday;
@@ -208,17 +385,43 @@ export function createGarden(canvas) {
       }
       foliage = batch(plant, stage === 4 ? model.tree.concat(model.crown) : model[stages[stage]]);
     }
+    populate(g, name, animate);
+    snapshot = { key, decor: g.decor, flowers: g.flowers };
+    if (growing.length && !water) start = performance.now();
+    watering = water;
     request();
   }
+  let watering = false;
   const events = new AbortController();
   const listen = (event, fn) => canvas.addEventListener(event, fn, { signal: events.signal });
+  function identify(e) {
+    const rect = canvas.getBoundingClientRect();
+    let nearest = 14;
+    canvas.title = "";
+    for (const { point, label } of flowers) {
+      const v = point.clone().applyMatrix4(island.matrixWorld).project(camera);
+      const distance = Math.hypot(
+        ((1 + v.x) * width) / 2 + rect.left - e.clientX,
+        ((1 - v.y) * height) / 2 + rect.top - e.clientY,
+      );
+      if (distance < nearest) {
+        nearest = distance;
+        canvas.title = label;
+      }
+    }
+  }
+  listen("click", (e) => {
+    identify(e);
+    canvas.dispatchEvent(new CustomEvent("flower", { detail: canvas.title }));
+  });
   listen("pointerdown", (e) => {
     if (reduced || !e.isPrimary) return;
     drag = { x: e.clientX, angle };
     canvas.setPointerCapture(e.pointerId);
   });
   listen("pointermove", (e) => {
-    if (!drag || !e.isPrimary || reduced) return;
+    if (!drag) return identify(e);
+    if (!e.isPrimary || reduced) return;
     angle = drag.angle + (e.clientX - drag.x) * 0.016;
     request();
   });
@@ -243,6 +446,10 @@ export function createGarden(canvas) {
       this.show(false);
       events.abort();
       observer.disconnect();
+      clearExtras();
+      rain.material.dispose();
+      halo.dispose();
+      bulb.dispose();
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();
       });

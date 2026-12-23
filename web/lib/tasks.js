@@ -86,6 +86,8 @@ export function recordDay(state, m, now = Date.now()) {
   if (done) (days[day] ??= {})[m.id] = done;
   else if (days[day]) delete days[day][m.id];
   for (const d of Object.keys(days).sort().slice(0, -400)) delete days[d]; // keep about a year
+  // Undoing a task takes back today's mango, but never a stage or a decoration already reached.
+  g.peak = Math.max(g.peak ?? 0, garden(state, m.id, now).count);
 }
 
 /** A flower on the island for each day someone finished all their tasks. */
@@ -109,7 +111,8 @@ export function garden(state, viewerId, now = Date.now()) {
       if (day >= weekStart) week += n;
     }
   }
-  const total = earlier + today;
+  const count = earlier + today;
+  const total = Math.max(count, g.peak ?? 0); // the tree never shrinks
   const stage = STAGES.findLastIndex(([, min]) => total >= min);
   const next = STAGES[stage + 1] ?? null;
   const decor = DECOR.filter(([, , at]) => total >= at).map(([id, name]) => ({ id, name }));
@@ -121,7 +124,7 @@ export function garden(state, viewerId, now = Date.now()) {
     return { member: named ? m.id : null, short: named ? m.short : "Kapamilya", day: f.day };
   });
   return {
-    today, week, total, stage, name: STAGES[stage][0], from: STAGES[stage][1], next: next && { name: next[0], at: next[1] },
+    today, week, total, count, stage, name: STAGES[stage][0], from: STAGES[stage][1], next: next && { name: next[0], at: next[1] },
     decor, nextDecor: nd ? { id: nd[0], name: nd[1], at: nd[2] } : null, flowers, season: season(now),
   };
 }

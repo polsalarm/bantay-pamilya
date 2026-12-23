@@ -40,7 +40,7 @@ final class AppModel: ObservableObject {
     @Published var reward = 0
     @Published var celebrating = false
     @Published var sticker: String?
-    struct Prize: Equatable { var sticker: String; var level: String? }
+    struct Prize: Equatable { var sticker: String; var level: String?; var news: String? = nil }
     @Published var prize: Prize?
     private(set) var gardenToast = false
     private var hideToast: Task<Void, Never>?
@@ -50,6 +50,7 @@ final class AppModel: ObservableObject {
     @Published var tab = 0
     @Published var homePath = NavigationPath()
 
+    private var lastServer: String?
     private var lastEventId: String?
     private var widgetSignature = ""
     private var loop: Task<Void, Never>?
@@ -69,15 +70,31 @@ final class AppModel: ObservableObject {
     func load() async {
         now = .now
         do {
-            let next = try await API.family(viewer: viewer)
-            guard next.viewer == viewer else { return }
+            let server = Shared.server
+            var next = try await API.family(viewer: viewer)
+            guard next.viewer == viewer, server == Shared.server else { return }
             let newest = next.members.flatMap(\.events).max { $0.date < $1.date }?.id
             if lastEventId != nil, let newest, newest != lastEventId {
                 flash = true
                 Task { try? await Task.sleep(for: .seconds(1.6)); flash = false }
             }
             lastEventId = newest
-            let old = fam
+            let old = lastServer == server && fam?.demoKey == next.demoKey && fam?.family.code == next.family.code ? fam : nil
+            // Undo corrects the counts without taking away a milestone seen this session.
+            if let before = old?.garden, var g = next.garden {
+                if g.stage < before.stage {
+                    g.stage = before.stage
+                    g.name = before.name
+                    g.from = before.from
+                    g.next = before.next
+                }
+                if let decor = g.decor, let unlocked = before.decor, decor.count < unlocked.count {
+                    g.decor = unlocked
+                    g.nextDecor = before.nextDecor
+                }
+                next.garden = g
+            }
+            lastServer = server
             fam = next
             if let old, old.viewer == next.viewer { celebrate(from: old, to: next) }
             else { prize = nil }
@@ -104,8 +121,15 @@ final class AppModel: ObservableObject {
         }
         func mine(_ f: FamilyResponse) -> [String] { f.members.first(where: \.isSelf)?.routine?.stickers ?? [] }
         let level = (next.garden?.stage ?? 0) > (old.garden?.stage ?? 0) ? next.garden?.name : nil
+        let added = old.garden?.decor.flatMap { before in
+            next.garden?.decor?.first { item in !before.contains { $0.id == item.id } }
+        }
+        let news = added.map { "Bagong dekorasyon: \($0.name)!" }
         if mine(next).count > mine(old).count, let new = mine(next).last {
-            prize = Prize(sticker: new, level: level); reward += 1
+            prize = Prize(sticker: new, level: level, news: news); reward += 1
+        } else if let news {
+            show(news)
+            gardenToast = true
         } else if let level {
             show("Lumaki ang Punong Mangga: \(level) na siya!", thankYou: true, sticker: "pamilya")
             gardenToast = true
@@ -218,7 +242,10 @@ final class AppModel: ObservableObject {
         refresh()
     }
     func resetDemo() {
-        run { try await API.resetDemo() }
+        run {
+            try await API.resetDemo()
+            await MainActor.run { self.lastServer = nil }
+        }
         switchViewer("ana")
         show("Demo reset to the starting data.")
     }

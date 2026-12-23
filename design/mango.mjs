@@ -73,8 +73,8 @@ for (let i = 0; i < 26; i++) {
   if (i % 3 === 1) oval(0xefaa6a, 1.45 * sin(a), -0.53, 1.45 * cos(a), 0.08, 0.045, 0.075, 0.4, a);
 }
 for (const [x, z, s] of [
-  [-1.25, 0.44, 1],
-  [1.17, 0.64, 0.76],
+  [-1.36, 0.4, 0.48],
+  [1.37, 0.28, 0.6],
   [-0.53, -1.14, 0.86],
   [1.22, -0.54, 0.9],
   [-1.38, -0.45, 0.65],
@@ -90,12 +90,6 @@ function daisy(x, y, z, s, c) {
   }
   oval(0xffb116, x, y, z + 0.045 * s, 0.066 * s, 0.066 * s, 0.056 * s);
 }
-daisy(-1.26, 0.42, 0.81, 1, 0xfffcdf);
-daisy(-0.98, 0.31, 1.03, 0.72, 0xff6980);
-daisy(1.13, 0.4, 0.94, 0.84, 0xfff8da);
-daisy(1.41, 0.39, 0.63, 0.9, 0xff6676);
-daisy(0.82, 0.26, 1.17, 0.58, 0xfff9ce);
-daisy(-1.32, 0.52, -0.49, 0.73, 0xff6b70);
 for (const [x, z, s] of [
   [-0.65, 1.32, 0.14],
   [0.5, 1.39, 0.1],
@@ -177,7 +171,7 @@ const hanging = [
     [0.49, 2.23, 0.35],
   ],
   [
-    [-0.87, 1.75, 0.76],
+    [-1.04, 1.81, 0.76],
     [0.93, 1.87, 0.73],
     [0.16, 1.82, 1.13],
     [-0.39, 2.42, 0.97],
@@ -201,7 +195,146 @@ for (const points of fruit) {
     points.push([1.13 * sin(i * 0.48), 0.41, 1.13 * cos(i * 0.48)]);
   }
 }
-const model = { clouds, glint, island, seed, sprout, sapling, tree, crown, mango, fruit };
+// Local origins double as pivots for the short unlock animation. Shape 4 is
+// sawn wood, 5 is lit glass, 6 is its translucent bloom, 7 a triangular prism. Units are radii.
+const decor = {},
+  flower = [],
+  lights = [],
+  summer = [],
+  glow = [];
+function piece(key, pos, parent = "island") {
+  parts = [];
+  decor[key] = { pos, parent, parts };
+}
+function plank(c, x, y, z, w, h, d, roll = 0, yaw = 0) {
+  oval(c, x, y, z, w, h, d, roll, yaw, 4);
+}
+const wood = 0x81412b,
+  bamboo = 0xe99643,
+  straw = 0xffc763;
+piece("bangko", [0.91, 0.14, 0.51]);
+for (const x of [-0.32, 0.32]) {
+  plank(wood, x, 0.24, -0.12, 0.037, 0.29, 0.036);
+  plank(wood, x, 0.09, 0.12, 0.037, 0.13, 0.036);
+}
+for (let i = 0; i < 3; i++) plank(i % 2 ? bamboo : straw, 0, 0.22, i * 0.12 - 0.1, 0.45, 0.035, 0.052);
+for (const y of [0.36, 0.5]) plank(bamboo, 0, y, -0.075, 0.46, 0.056, 0.026);
+
+piece("bahay-kubo", [-1.23, 0.1, 0.22]);
+for (const x of [-0.3, 0.3]) for (const z of [-0.23, 0.23]) plank(wood, x, 0.12, z, 0.035, 0.15, 0.035);
+plank(wood, 0, 0.23, 0, 0.4, 0.036, 0.34);
+plank(straw, 0, 0.46, 0, 0.35, 0.2, 0.26);
+plank(wood, 0.12, 0.44, 0.265, 0.095, 0.18, 0.01);
+plank(0x61332a, -0.15, 0.47, 0.265, 0.105, 0.087, 0.012);
+for (const x of [-0.19, -0.11]) plank(bamboo, x, 0.47, 0.28, 0.012, 0.095, 0.01);
+for (let i = 0; i < 3; i++) plank(bamboo, 0.12, 0.19 - i * 0.07, 0.36 + i * 0.07, 0.134, 0.028, 0.05);
+for (const side of [-1, 1]) {
+  plank(0xbb612b, side * 0.24, 0.81, 0, 0.336, 0.058, 0.4, -side * 0.68);
+  for (let i = 0; i < 8; i++) {
+    oval(i % 2 ? 0xe89832 : 0xf5b442, side * 0.247, 0.846, i * 0.103 - 0.36, 0.37, 0.067, 0.073, -side * 0.68);
+  }
+}
+plank(wood, 0, 1.04, 0, 0.055, 0.045, 0.45);
+
+piece("karatula", [0, -0.18, 1.72]);
+for (const x of [-0.53, 0.53]) plank(wood, x, 0.04, -0.08, 0.05, 0.25, 0.05);
+plank(wood, 0, 0.08, 0, 0.91, 0.221, 0.052);
+plank(0xffdf95, 0, 0.08, 0.052, 0.875, 0.185, 0.012);
+
+// Extend two flowering boughs out of the crown so both little birds
+// have clear silhouettes even on the mature tree.
+piece("perch", [0, 0, 0], "plant");
+for (const side of [-1, 1]) {
+  twig(wood, side * 1.12, 1.75, 0, side * 0.8, 0.15, 0.47, 0.06);
+  twig(wood, side * 1.82, 1.88, 0.41, side * 0.37, 0.13, 0.08, 0.037);
+  pair(side * 2.15, 1.97, 0.47, 0.39);
+  piece(side < 0 ? "maya" : "ibon", [side * 1.96, 1.96, 0.46], "plant");
+  const feathers = side < 0 ? 0xff6841 : 0x148edc;
+  oval(feathers, 0, 0.16, 0, 0.197, 0.164, 0.15);
+  oval(0xffedbe, -side * 0.045, 0.131, 0.07, 0.153, 0.126, 0.098);
+  oval(feathers, -side * 0.072, 0.302, 0, 0.159, 0.149, 0.146);
+  oval(0x241d33, -side * 0.124, 0.326, 0.132, 0.034, 0.04, 0.022);
+  leaf(0xffb019, -side * 0.226, 0.28, 0.045, 0.089, 0.051, -side * 1.52);
+  oval(side < 0 ? 0xbd3535 : 0x194eac, side * 0.105, 0.173, 0.128, 0.118, 0.079, 0.065, side * 0.51);
+  leaf(feathers, side * 0.21, 0.19, -0.025, 0.145, 0.064, -side * 0.99);
+  parts = decor.perch.parts;
+}
+
+// Five pointed lantern, gold capiz panes and twin trailing ribbons.
+piece("parol", [-0.56, 1.29, 0.84], "plant");
+twig(wood, 0, 0.02, 0, 0, 0.5, -0.35, 0.024);
+for (let i = 0; i < 5; i++) {
+  const a = (2 * PI * i) / 5;
+  for (const [r, w, h, z, c] of [
+    [0.148, 0.116, 0.212, 0, 0xef303a],
+    [0.138, 0.074, 0.159, 0.057, 0xffcb31],
+  ]) {
+    oval(c, -r * sin(a), r * cos(a), z, w * 1.65, h, 0.037, a, 0, 7);
+  }
+}
+for (const side of [-1, 1]) {
+  leaf(0xf24235, side * 0.19, -0.381, 0, 0.164, 0.069, side * 0.15);
+  oval(0xffac11, side * 0.19, -0.279, 0, 0.063, 0.059, 0.052);
+}
+oval(0xfff2ac, 0, 0, 0.105, 0.132, 0.132, 0.064);
+parts = glow;
+oval(0xfff79f, 0, 0, 0.115, 0.136, 0.136, 0.072, 0, 0, 5);
+for (const r of [0.29, 0.4, 0.52]) oval(0xffb22c, 0, 0, 0.1, r, r, r, 0, 0, 6);
+
+parts = lights;
+let last;
+for (let i = 0; i <= 28; i++) {
+  const a = (i * PI) / 14;
+  const x = 1.48 * sin(a),
+    y = 2.54 - 0.19 * cos(4 * a) + 0.12 * sin(a) + 0.23 * Math.min(0, cos(a)),
+    z = 1.13 * cos(a);
+  if (last) twig(0x386035, ...last, x - last[0], y - last[1], z - last[2], 0.016);
+  last = [x, y, z];
+  if (i === 28) break;
+  oval(i % 2 ? 0xfffbd2 : 0xffcb3b, x, y, z, 0.061, 0.071, 0.061, 0, 0, 5);
+  oval(0xffc543, x, y, z, 0.137, 0.137, 0.137, 0, 0, 6);
+}
+parts = summer;
+for (const [x, y, z] of [
+  [-1.21, 2.62, 0.91],
+  [0.76, 2.17, 1.03],
+  [0.19, 2.8, 0.99],
+  [-0.58, 2.97, 0.82],
+  [1.21, 2.57, 0.74],
+]) {
+  for (const [kind, c, u, v, w, h, l, d, r, a] of mango)
+    oval(kind === 3 ? 0xff9000 : c, x + u, y + v, z + w, h * 1.07, l * 1.07, d * 1.07, r, a, kind);
+  for (let i = 0; i < 5; i++)
+    oval(0xfff9c5, x + 0.19 + 0.087 * sin(1.257 * i), y + 0.23 + 0.087 * cos(1.257 * i), z, 0.049, 0.059, 0.04);
+}
+parts = flower;
+daisy(0, 0.35, 0, 1, -1);
+const palette = [0xff5065, 0xaf78ff, 0x55cbff, 0xff91d1, 0xffa32c, 0xfffbe6];
+const spots = [0, -3, 3, -1, 1, -2, 2, -4, 4, -5, 5, -6, 6, -8, 8, -10, 10, -7, 7, -9, 9].map((i) => {
+  const a = (i * 2 * PI) / 21;
+  return [1.54 * sin(a), 0.045 * cos(i * 4), 1.54 * cos(a), 0.93 + 0.09 * sin(i * 5)];
+});
+const members = { lola: 0, ana: 1, lolo: 2, tita: 3 };
+const model = {
+  members,
+  decor,
+  glow,
+  lights,
+  summer,
+  flower,
+  palette,
+  spots,
+  clouds,
+  glint,
+  island,
+  seed,
+  sprout,
+  sapling,
+  tree,
+  crown,
+  mango,
+  fruit,
+};
 writeFileSync(
   new URL("../web/app/mango.json", import.meta.url),
   JSON.stringify(model, (_, v) => (typeof v === "number" ? +v.toFixed(4) : v)) + "\n",

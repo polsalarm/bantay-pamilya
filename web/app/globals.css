@@ -326,6 +326,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   background: radial-gradient(ellipse 31% 5% at 50% 91%, #3468a445, transparent),
     radial-gradient(ellipse at 50% 46%, #fff, transparent 68%), linear-gradient(155deg,#cfe9ff,#eff9ff 62%,#ddeafc);
 }
+.garden-tree[data-season="pasko"] { background: radial-gradient(ellipse at 50% 90%, #ffe2ae, transparent 52%), linear-gradient(#5175a5, #a9c8ee 60%, #fce1ba); }
+.garden-tree[data-season="tag-init"] { background: radial-gradient(ellipse at 20% 5%, #fff5bd, transparent 60%), linear-gradient(#92dfff,#fff4d2); }
+.garden-tree[data-season="tag-ulan"] { background: linear-gradient(#9bb7cf,#e0f3f9); }
+.garden-tree[data-season="tag-ulan"]::before { content: ""; position: absolute; inset: 0; background: #25416a; opacity: var(--shower,0); }
+.garden-season { position: absolute; top: 10px; left: 10px; padding: 5px 10px; border-radius: 20px; background: #ffffffe0; color: #334c66; font-size: 13px; font-weight: 650; pointer-events: none; }
+.garden-season.flower-label { top: auto; bottom: 10px; color: #183c35; background: white; }
+.garden-history { margin-top: 10px; line-height: 1.45; }
+.garden-next { color: #126449; font-weight: 650; margin-top: 4px; }
 .garden-tree canvas, .tree { position: absolute; inset: 0; width: 100%; height: 100%; }
 .garden-tree canvas { touch-action: pan-y pinch-zoom; cursor: grab; }
 .garden-tree canvas:active { cursor: grabbing; }

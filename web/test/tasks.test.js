@@ -25,12 +25,14 @@ test("medicines never earn anything", () => {
   assert.equal(garden(getFamily()).total, before);
 });
 
-test("doing a task waters the tree, undoing takes it back, and extra taps don't count", () => {
-  const before = garden(getFamily()).total;
+test("doing a task waters the tree, undoing takes back today's mango, and extra taps don't count", () => {
+  const before = garden(getFamily());
   doTask("lola", "bp", 1); doTask("lola", "bp", 1);
-  assert.equal(garden(getFamily()).total, before + 1);
+  assert.equal(garden(getFamily()).total, before.total + 1);
+  assert.equal(garden(getFamily()).today, before.today + 1);
   doTask("lola", "bp", -1);
-  assert.equal(garden(getFamily()).total, before);
+  assert.equal(garden(getFamily()).today, before.today);
+  assert.equal(garden(getFamily()).total, before.total + 1); // never shrinks
 });
 
 test("finishing everything gives one sticker a day, even after undo and redo", () => {
@@ -110,4 +112,17 @@ test("the season follows the calendar", async () => {
   assert.equal(season(Date.parse("2027-04-10T04:00:00Z")).id, "tag-init");
   assert.equal(season(Date.parse("2027-08-10T04:00:00Z")).id, "tag-ulan");
   assert.equal(season(Date.parse("2027-02-10T04:00:00Z")).id, "amihan");
+});
+
+test("undo takes back today's mango but never a stage or decoration", () => {
+  const start = garden(getFamily());
+  addEvent("ana", { type: "mood", detail: "😊 Mabuti", byId: "ana" });
+  doTask("ana", "tawag", 1);
+  const up = garden(getFamily());
+  assert.ok(up.decor.length > start.decor.length, "the birds unlock at 80");
+  doTask("ana", "tawag", -1);
+  const back = garden(getFamily());
+  assert.equal(back.today, up.today - 1);
+  assert.equal(back.total, up.total);
+  assert.deepEqual(back.decor, up.decor);
 });
