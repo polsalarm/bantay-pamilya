@@ -40,6 +40,8 @@ final class AppModel: ObservableObject {
     @Published var reward = 0
     @Published var celebrating = false
     @Published var sticker: String?
+    struct Prize: Equatable { var sticker: String; var level: String? }
+    @Published var prize: Prize?
     private var hideToast: Task<Void, Never>?
     @Published var viewer = Shared.viewer
     @Published var scanFor: Member?
@@ -74,7 +76,9 @@ final class AppModel: ObservableObject {
                 Task { try? await Task.sleep(for: .seconds(1.6)); flash = false }
             }
             lastEventId = newest
+            let old = fam
             fam = next
+            if let old, old.viewer == next.viewer { celebrate(from: old, to: next) }
             error = nil
             if let me = next.members.first(where: \.isSelf) { Shared.viewerShort = me.short }
             await LiveActivities.sync(next)
@@ -85,6 +89,28 @@ final class AppModel: ObservableObject {
             if (error as? APIError)?.message.contains("Unknown viewer") == true { switchViewer("ana") }
             self.error = error.localizedDescription
         }
+    }
+
+    /// A new sticker or a taller tree since the last look. Never over an active alert.
+    private func celebrate(from old: FamilyResponse, to next: FamilyResponse) {
+        guard !next.members.contains(where: { Derived($0).activeAlert != nil }) else { return }
+        func mine(_ f: FamilyResponse) -> [String] { f.members.first(where: \.isSelf)?.routine?.stickers ?? [] }
+        let level = (next.garden?.stage ?? 0) > (old.garden?.stage ?? 0) ? next.garden?.name : nil
+        if mine(next).count > mine(old).count, let new = mine(next).last {
+            prize = Prize(sticker: new, level: level); reward += 1
+        } else if let level {
+            show("Lumaki ang Punong Mangga: \(level) na siya!", thankYou: true, sticker: "pamilya")
+        }
+    }
+    func doTask(_ t: RoutineTask) {
+        run {
+            try await API.task(t.id, delta: t.done ? -1 : 1)
+            if !t.done { await MainActor.run { self.reward += 1 } }
+        }
+    }
+    func hideTask(_ id: String?) { run { try await API.task(id, off: id != nil) } }
+    func cheer(_ m: Member) {
+        run { try await API.event(member: m.id, type: "cheer"); self.show("Napalakpakan mo si \(m.short)!", thankYou: true, sticker: "salamat") }
     }
 
     func refresh() { Task { await load() } }
@@ -271,6 +297,7 @@ struct RootView: View {
                 .onTapGesture { model.toast = nil }
             }
         }
+        .overlay { if let p = model.prize { PrizeView(prize: p) { model.prize = nil } } }
         .sensoryFeedback(.success, trigger: model.reward)
         .animation(reduceMotion ? nil : .spring(duration: 0.35), value: model.toast)
         .onChange(of: model.toast) { _, text in

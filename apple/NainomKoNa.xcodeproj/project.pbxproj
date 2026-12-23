@@ -32,6 +32,7 @@
 		C0E1E58EB950D57D15EA41FA /* LiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 537F062BAA22014513DF1369 /* LiveActivity.swift */; };
 		CC3825A0E9CA3AA9424965F4 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE801A58C86A80CBAF6A30D /* SettingsView.swift */; };
 		DEED6D35CEA3A04F73E71301 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7059ACA89B8459196BA26C53 /* App.swift */; };
+		E1C0C0514AAA640D90620D59 /* GardenViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B50DA9138C7BCDC4C870860B /* GardenViews.swift */; };
 		E36D71387C9D2C5062CA03B4 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96BD2D2DE46FD49666515D6 /* API.swift */; };
 		F8F76B68D6EAEE6611CE9960 /* RxScanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD4DB2C8B9055A5C03066F8 /* RxScanView.swift */; };
 		F93CA5B8124D5F446C05A785 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 510ADFEDD549406C500FAC52 /* Components.swift */; };
@@ -100,6 +101,7 @@
 		7AE801A58C86A80CBAF6A30D /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		924EDFAAE3AC33AC070265F0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		947D2947144DE853DFB90B65 /* LiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityWidget.swift; sourceTree = "<group>"; };
+		B50DA9138C7BCDC4C870860B /* GardenViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GardenViews.swift; sourceTree = "<group>"; };
 		BDEE7DCA08D9F37B02F18C62 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D3A09EE3452F397925809BFD /* BantayPamilya.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BantayPamilya.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D96BD2D2DE46FD49666515D6 /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
@@ -156,6 +158,7 @@
 			isa = PBXGroup;
 			children = (
 				510ADFEDD549406C500FAC52 /* Components.swift */,
+				B50DA9138C7BCDC4C870860B /* GardenViews.swift */,
 				DB2C66C5C5176B0605BEC559 /* Glass.swift */,
 				3829A7FDA751B0CC78C94D27 /* HomeView.swift */,
 				4D39595BB056060CD8994C73 /* MemberPage.swift */,
@@ -330,6 +333,7 @@
 				5A0ECEEFA2C733FDA4B3E698 /* BantayApp.swift in Sources */,
 				F93CA5B8124D5F446C05A785 /* Components.swift in Sources */,
 				6BBD0DD94ED14B898B2FE80D /* Derive.swift in Sources */,
+				E1C0C0514AAA640D90620D59 /* GardenViews.swift in Sources */,
 				70E14C79DACAEC0535A77BBB /* Glass.swift in Sources */,
 				A830BFC7899536DC777E9401 /* HealthStore.swift in Sources */,
 				542E4AB955A57CE5B309460A /* HomeView.swift in Sources */,

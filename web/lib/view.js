@@ -4,20 +4,24 @@
 // app must take the viewer from an authenticated session instead.
 
 import { relayFor } from "./relay.js";
+import { routine } from "./tasks.js";
 import { SHARE_KEYS, getFamily, getSchedule, takenToday } from "./store.js";
 
-const CATEGORY = { dose: "meds", snooze: "meds", rx: "meds", claim: "meds", checked: "meds", mood: "checkins", unwell: "alerts", ack: "alerts", consult: "alerts" };
+const CATEGORY = { dose: "meds", snooze: "meds", rx: "meds", claim: "meds", checked: "meds", mood: "checkins", tasks: "checkins", cheer: "checkins", unwell: "alerts", ack: "alerts", consult: "alerts" };
 
 export function viewMember(m, viewerId) {
   const self = viewerId === m.id;
   const can = Object.fromEntries(SHARE_KEYS.map((k) => [k, self || m.sharing[k]]));
   const hidden = Object.fromEntries(SHARE_KEYS.map((k) => [k, !can[k]]));
   const relay = can.meds ? relayFor(m, getFamily().members) : null;
+  // Others get only the count: a task like "Silipin ang mga paa" would give away a condition.
+  const { list, ...progress } = routine(m, getFamily().members);
   return {
     id: m.id, name: m.name, short: m.short, relation: m.relation, age: m.age, avatar: m.avatar, place: m.place, device: m.device,
     timeZone: m.timeZone,
     helpers: m.helpers,
     relay: relay && { ...relay, youAsked: !self && (relay.everyone || relay.asked.some((a) => a.id === viewerId)) },
+    routine: self ? { ...progress, list, someOff: Boolean(m.tasksOff?.length) } : can.checkins ? progress : null,
     isSelf: self,
     sharing: m.sharing,
     hidden,

@@ -29,6 +29,8 @@ struct MeView: View {
                     }
                     .card()
 
+                    if let r = me.routine, let g = model.fam?.garden { RoutineCard(me: me, r: r, g: g) }
+
                     if !me.doses.isEmpty || !me.schedule.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             SectionTitle("Gamot · Last 7 days")

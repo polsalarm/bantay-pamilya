@@ -3,6 +3,7 @@
 // All data here is FICTIONAL. No real patient information.
 
 import { AsyncLocalStorage } from "node:async_hooks";
+import { award, routine, tasksFor, unwellToday } from "./tasks.js";
 import { DEFAULT_TZ, isTodayIn, local, validZone, zoned } from "./time.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -16,6 +17,8 @@ const LABELS = {
   rx: "Bagong reseta idinagdag",
   claim: "Titingnan ang gamot",
   checked: "Na-check: hindi pa nainom",
+  tasks: "Natapos ang lahat ng gawain ngayon",
+  cheer: "Pinalakpakan",
 };
 
 export const SHARE_KEYS = ["meds", "vitals", "checkins", "alerts"];
@@ -106,7 +109,14 @@ export function seed() {
       m.events.unshift({ id: crypto.randomUUID(), member: m.id, type: "dose", label: LABELS.dose, detail: time, by: m.short, byId: m.id, source: "phone", date });
     }
   }
+  // Some of today's tasks are done already and a few stickers earned, so the tree has a story.
+  for (const [id, counts, album] of [["lola", {}, 3], ["lolo", { lakad: 1, tubig: 4 }, 2], ["tita", { tubig: 4 }, 4], ["ana", { tubig: 2 }, 1]]) {
+    const m = members.find((x) => x.id === id);
+    m.tasks = { day: local(Date.now(), m.timeZone).day, counts };
+    m.album = album;
+  }
   return {
+    garden: { base: 16 }, // tasks finished on earlier days
     seededDay: local(Date.now()).day,
     family: { name: "Pamilya Santos", code: "SANTOS-4821" },
     order: members.map((m) => m.id),
@@ -188,6 +198,7 @@ export function addEvent(memberId, { type, detail = "", source = "web", by = "",
     const slot = slotForEvent(e, getSchedule(m), m.timeZone);
     for (const x of m.meds) if (x.times.includes(slot) && x.left > 0) x.left -= 1;
   }
+  if (type === "mood" && award(m, S().members)) addEvent(m.id, { type: "tasks", source, byId: m.id });
   return e;
 }
 
@@ -256,6 +267,27 @@ export function join({ name, relation, avatar, code, timeZone }) {
   s.members[id] = m;
   s.order.push(id);
   return m;
+}
+
+export function doTask(memberId, taskId, delta) {
+  const m = getMember(memberId);
+  if (unwellToday(m)) throw new Error("Pahinga muna ngayon. Babalik ang mga gawain bukas.");
+  const t = tasksFor(m, S().members).find((x) => x.id === taskId);
+  if (!t || t.auto) throw new Error("Wala ang gawaing ito sa listahan mo ngayon.");
+  const { day } = local(Date.now(), m.timeZone);
+  if (m.tasks?.day !== day) m.tasks = { day, counts: {} };
+  m.tasks.counts[taskId] = Math.max(0, Math.min(t.goal, t.count + delta));
+  if (award(m, S().members)) addEvent(m.id, { type: "tasks", source: "app", byId: m.id });
+  return routine(m, S().members);
+}
+
+export function setTaskOff(memberId, taskId, off) {
+  const m = getMember(memberId);
+  const list = new Set(m.tasksOff ?? []);
+  if (off && tasksFor(m, S().members).length <= 1) throw new Error("Mag-iwan ng kahit isang gawain.");
+  if (off) list.add(String(taskId).slice(0, 20)); else list.clear();
+  m.tasksOff = [...list].slice(0, 10);
+  return routine(m, S().members);
 }
 
 /** The member sets their whole list. Someone else may only add or remove themselves. */

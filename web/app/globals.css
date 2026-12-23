@@ -316,3 +316,43 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .helper .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; font-size: 12px; }
 @media (max-width: 700px) { .alert.relay { flex-wrap: wrap; } .alert.relay .alert-actions { width: 100%; } }
 .empty { display: flex; align-items: center; gap: 14px; padding: 6px 0 12px; }
+
+/* Punong Mangga: tasks, tree, album */
+.garden, .routine { height: 100%; }
+.garden { display: flex; flex-direction: column; gap: 10px; background: linear-gradient(160deg, #eef5fd, #fff 70%); }
+.garden-tree { width: 78%; max-width: 340px; align-self: center; }
+.garden > .grow { flex: none; }
+.tree { width: 100%; display: block; }
+.garden h3 { margin-bottom: 4px; }
+.garden-stage { font-size: 24px; font-weight: 700; }
+.meter { height: 10px; border-radius: 99px; background: #dde7f1; overflow: hidden; margin: 8px 0 6px; }
+.meter i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffc53d, #f08c1a); transition: width .6s; }
+.garden-who { list-style: none; margin: 12px 0 0; padding: 0; }
+.garden-who li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--line); font-size: 14px; }
+.garden-who button { min-width: 44px; min-height: 40px; border-radius: 99px; }
+.tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tasks li { display: flex; flex-wrap: wrap; gap: 4px; }
+.task { flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 14px; background: #f6f8fb; border-color: transparent; color: var(--ink); }
+.task b, .task .small { display: block; }
+.task b { font-size: 15px; }
+.task-ic { font-size: 24px; }
+.task .check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #b9c8d8; display: grid; place-items: center; font-weight: 800; color: #fff; flex-shrink: 0; }
+.tasks .done .task { background: var(--green-bg); }
+.tasks .done .check { background: var(--green); border-color: var(--green); animation: pop .35s; }
+.more { min-width: 44px; border: 0; font-size: 18px; }
+.swap { flex-basis: 100%; min-height: 44px; }
+.drops { display: flex; gap: 5px; margin-top: 6px; }
+.drops i { width: 26px; height: 7px; border-radius: 9px; background: #d5dfea; }
+.drops i.on { background: #3d8fd9; }
+.moods { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.moods button { flex: 1; min-height: 48px; white-space: nowrap; }
+.album { margin: 14px 0 8px; }
+.album div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.album .not-yet { filter: brightness(0); opacity: .17; }
+.cheer { background: #fff5e0; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; }
+.routine.rest { display: flex; gap: 16px; align-items: center; }
+.prize { position: fixed; inset: 0; z-index: 60; background: rgba(16,17,20,.45); display: grid; place-items: center; padding: 20px; }
+.prize > div { background: #fff; border-radius: 28px; padding: 28px; text-align: center; max-width: 360px; animation: pop .45s; }
+.prize button { width: 100%; min-height: 52px; margin-top: 16px; }
+@keyframes pop { from { transform: scale(.8); } 60% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .prize > div, .tasks .done .check { animation: none; } .tree g, .meter i { transition: none !important; } }

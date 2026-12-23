@@ -1,0 +1,105 @@
+"use client";
+
+import { useState } from "react";
+import { ALBUM } from "../lib/tasks.js";
+
+const ICON = { smile: "🙂", water: "💧", pulse: "🩺", foot: "🦶", stretch: "🙆", leaf: "🥬", rest: "☕", phone: "📞", walk: "🚶", chat: "💬" };
+const FRUIT = [[150, 92], [118, 112], [184, 108], [138, 62], [172, 74], [104, 84], [196, 82], [152, 122], [126, 88], [166, 100], [150, 40], [186, 58]];
+const SCALE = [0, 0.4, 0.62, 0.82, 1];
+
+/** The family's mango tree. One mango for each task finished today. */
+export function Tree({ g }) {
+  const s = SCALE[g.stage];
+  return (
+    <svg viewBox="0 0 300 220" className="tree" role="img" aria-label={`Punong Mangga: ${g.name}, ${g.today} mangga ngayong araw`}>
+      <defs>
+        <radialGradient id="leafy" cx="40%" cy="30%"><stop offset="0" stopColor="#5fc59a" /><stop offset="1" stopColor="#17785a" /></radialGradient>
+        <linearGradient id="bark" x1="0" x2="1"><stop offset="0" stopColor="#8a5a3a" /><stop offset="1" stopColor="#5f3b25" /></linearGradient>
+      </defs>
+      <ellipse cx="150" cy="200" rx="96" ry="13" fill="#c5d6e8" />
+      <ellipse cx="150" cy="197" rx="44" ry="9" fill="#8a6a50" />
+      {g.stage === 0 && <ellipse cx="150" cy="190" rx="13" ry="9" fill="#e8a832" />}
+      <g style={{ transform: `translate(150px,198px) scale(${s}) translate(-150px,-198px)`, transition: "transform .8s cubic-bezier(.3,1.5,.5,1)" }}>
+        <path d="M141 198 C144 160 143 140 138 112 L150 128 L164 108 C158 140 157 160 160 198 Z" fill="url(#bark)" />
+        {[[112, 96, 38], [188, 94, 38], [150, 104, 42], [128, 62, 36], [174, 62, 36], [150, 40, 32]].map(([x, y, r]) => <circle key={`${x}${y}`} cx={x} cy={y} r={r} fill="url(#leafy)" />)}
+        {FRUIT.slice(0, g.today).map(([x, y]) => <image key={`${x}${y}`} href="/stickers/mabuti.png" x={x - 15} y={y - 15} width="30" height="30" className="fruit" />)}
+      </g>
+    </svg>
+  );
+}
+
+export function GardenCard({ fam, me, actions }) {
+  const g = fam.garden;
+  const left = g.next ? g.next.at - g.total : 0;
+  return (
+    <section className="card garden">
+      <div className="garden-tree"><Tree g={g} /></div>
+      <div className="grow">
+        <h3>Punong Mangga ng {fam.family.name}</h3>
+        <div className="garden-stage">{g.name}</div>
+        <div className="meter" role="progressbar" aria-valuenow={g.total} aria-valuemin={g.from} aria-valuemax={g.next?.at ?? g.total}><i style={{ width: `${g.next ? ((g.total - g.from) / (g.next.at - g.from)) * 100 : 100}%` }} /></div>
+        <p className="muted small">{g.next ? `${left} gawain na lang, ${g.next.name} na!` : "Hitik sa bunga! Salamat sa buong pamilya."} Hindi ito nalalanta.</p>
+        <ul className="garden-who">
+          {fam.members.map((m) => {
+            const cheered = m.events.some((e) => e.type === "cheer" && e.byId === me.id && new Date(e.date).toDateString() === new Date().toDateString());
+            return (
+              <li key={m.id}>
+                <span className="mini-av">{m.avatar}</span><b className="grow">{m.isSelf ? "Ikaw" : m.short}</b>
+                {!m.routine ? <span className="muted small">🔒 Private</span> : m.routine.resting ? <span className="muted small">Nagpapahinga</span> : <span className="small">{m.routine.done}/{m.routine.total}</span>}
+                {!m.isSelf && m.routine?.done > 0 && !m.routine.resting && <button disabled={cheered} onClick={() => actions.cheer(m)} aria-label={`Palakpakan si ${m.short}`}>👏{cheered ? " ✓" : ""}</button>}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export function RoutineCard({ me, actions }) {
+  const r = me.routine;
+  const [open, setOpen] = useState(null);
+  const cheers = me.events.filter((e) => e.type === "cheer" && new Date(e.date).toDateString() === new Date().toDateString()).map((e) => e.by);
+  if (r.resting) return <section className="card routine rest"><img src="/stickers/pahinga.png" alt="" width="84" height="84" /><div><h3>Pahinga muna ngayon</h3><p className="muted">Walang gawain ngayong araw. Hindi mawawala ang puno at ang mga sticker mo.</p></div></section>;
+  return (
+    <section className="card routine">
+      <div className="card-head"><h3>Mga gawain mo ngayon</h3><b className="small">{r.done}/{r.total}</b></div>
+      {cheers.length > 0 && <p className="cheer">👏 Pumalakpak sa&apos;yo: {[...new Set(cheers)].join(", ")}</p>}
+      <ul className="tasks">
+        {r.list.map((t) => (
+          <li key={t.id} className={t.done ? "done" : ""}>
+            <button className="task" disabled={t.auto} aria-pressed={t.done} onClick={() => actions.task(t.id, t.done ? -1 : 1)}>
+              <span className="task-ic">{ICON[t.icon]}</span>
+              <span className="grow"><b>{t.title}</b>{t.auto && !t.done ? <span className="muted small">Sagutin ang “Kumusta ka?” sa ibaba.</span> : t.note && !t.done && <span className="muted small">{t.note}</span>}
+                {t.goal > 1 && <span className="drops" aria-label={`${t.count} sa ${t.goal}`}>{Array.from({ length: t.goal }, (_, i) => <i key={i} className={i < t.count ? "on" : ""} />)}</span>}
+              </span>
+              <span className="check">{t.done ? "✓" : ""}</span>
+            </button>
+            {!t.auto && <button className="ghost more" aria-label={`Iba pa: ${t.title}`} onClick={() => setOpen(open === t.id ? null : t.id)}>⋯</button>}
+            {open === t.id && <button className="swap" onClick={() => { setOpen(null); actions.taskOff(t.id, true); }}>Hindi para sa akin</button>}
+          </li>
+        ))}
+      </ul>
+      {!r.list.find((t) => t.auto)?.done && <div className="moods">{["😊 Mabuti", "😐 Okay lang", "😣 Hindi maganda"].map((x) => <button key={x} onClick={() => actions.mood(x)}>{x}</button>)}</div>}
+      <div className="album">
+        <b className="small">Sticker album · {r.stickers.length} sa {ALBUM.length}</b>
+        <div>{ALBUM.map((s) => <img key={s} src={`/stickers/${s}.png`} alt={r.stickers.includes(s) ? s.replaceAll("-", " ") : "Hindi pa nakukuha"} width="44" height="44" className={r.stickers.includes(s) ? "" : "not-yet"} />)}</div>
+      </div>
+      <p className="muted small">Tapusin lahat para sa bagong sticker. Walang puntos ang gamot: inumin lang ito ayon sa reseta.{r.someOff && <> <button className="link" onClick={() => actions.taskOff(null, false)}>Ibalik ang mga inalis</button></>}</p>
+    </section>
+  );
+}
+
+/** A new sticker, shown once. */
+export function Prize({ sticker, level, onClose }) {
+  return (
+    <div className="prize" role="dialog" aria-modal="true" aria-label="Bagong sticker" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()}>
+        <img src={`/stickers/${sticker}.png`} alt="" width="180" height="180" />
+        <h2>Tapos lahat! Bagong sticker!</h2>
+        <p>{level ? `Lumaki rin ang puno: ${level} na siya!` : "Nadiligan mo ang puno ng pamilya."}</p>
+        <button className="primary" autoFocus onClick={onClose}>Ayos!</button>
+      </div>
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+import { isTodayIn } from "../../../lib/time.js";
 import { withFamily } from "../../../lib/db.js";
 import { relayFor } from "../../../lib/relay";
 import { addEvent, getFamily, getMember, getSchedule, reset, takenToday } from "../../../lib/store";
@@ -23,6 +24,13 @@ export const POST = (req) => withFamily(req, { write: true }, async () => {
       const relay = relayFor(getMember(body.member), members);
       if (!members[body.byId] || body.byId === body.member) throw new Error("Another family member has to answer this.");
       if (relay?.time !== body.detail || relay.status === "checked") throw new Error("Nasagot na ito. (Already handled.)");
+    }
+    if (body.type === "tasks") throw new Error("This is recorded automatically.");
+    if (body.type === "cheer") {
+      const m = getMember(body.member), { members } = getFamily();
+      if (!members[body.byId] || body.byId === m.id || !m.sharing.checkins) throw new Error("Hindi mapalakpakan ngayon.");
+      const again = m.events.find((e) => e.type === "cheer" && e.byId === body.byId && isTodayIn(e.date, m.timeZone));
+      if (again) return Response.json(again);
     }
     const event = addEvent(body.member || "lola", body);
     return Response.json(event, { status: 201 });

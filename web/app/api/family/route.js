@@ -1,5 +1,6 @@
 import { hasDb, withFamily } from "../../../lib/db.js";
 import { getFamily, join, reset } from "../../../lib/store";
+import { garden } from "../../../lib/tasks.js";
 import { viewMember } from "../../../lib/view";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export const GET = (req) => withFamily(req, { sandbox: true, join: new URL(req.u
   return Response.json({
     family: s.family,
     viewer,
+    garden: garden(s),
     demoKey: hasDb() ? demoKey : null,
     roster: s.order.map((id) => ({ id, name: s.members[id].name, short: s.members[id].short, avatar: s.members[id].avatar })),
     members: s.order.map((id) => viewMember(s.members[id], viewer)),

@@ -10,6 +10,22 @@ struct FamilyResponse: Codable {
     var viewer: String
     var roster: [RosterEntry]
     var members: [Member]
+    var garden: Garden? = nil
+}
+
+/// "Punong Mangga": the tree the whole family grows (web/lib/tasks.js).
+struct Garden: Codable, Hashable {
+    struct Next: Codable, Hashable { var name: String; var at: Int }
+    var today: Int; var total: Int; var stage: Int; var name: String; var from: Int; var next: Next?
+}
+struct RoutineTask: Codable, Hashable, Identifiable {
+    var id: String; var icon: String; var title: String; var note: String; var goal: Int; var count: Int; var auto: Bool; var done: Bool
+}
+/// `list` is only sent to the person themselves; others see the count.
+struct Routine: Codable, Hashable {
+    var done: Int; var total: Int; var allDone: Bool; var resting: Bool; var stickers: [String]
+    var list: [RoutineTask]?
+    var someOff: Bool?
 }
 
 struct Sharing: Codable, Hashable {
@@ -121,6 +137,7 @@ struct Member: Codable, Identifiable, Hashable {
     var timeZone: String? = nil
     var helpers: [String]? = nil
     var relay: Relay? = nil
+    var routine: Routine? = nil
 
     /// The member's own clock: "8:00 AM" and "today" are theirs, not the viewer's.
     var zone: TimeZone { timeZone.flatMap(TimeZone.init(identifier:)) ?? TimeZone(identifier: "Asia/Manila")! }

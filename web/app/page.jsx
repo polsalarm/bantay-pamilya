@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import RxCapture, { fmtHM } from "./RxCapture";
+import { GardenCard, Prize, RoutineCard } from "./Garden";
 import { allergyWarning } from "../lib/allergy";
 import { isTodayIn, local } from "../lib/time.js";
 
@@ -50,6 +51,8 @@ export default function Dashboard() {
   const [demoOpen, setDemoOpen] = useState(false); // opens by itself on wide screens
   const [rx, setRx] = useState(null); // { memberId, auto }
   const lastEvent = useRef(null);
+  const lastFam = useRef(null);
+  const [prize, setPrize] = useState(null); // { sticker, level }
   const joinKey = useRef(undefined); // ?family=main opens a shared demo family, once
 
   // First load: route from the URL, viewer from this browser.
@@ -78,6 +81,15 @@ export default function Dashboard() {
       setTimeout(() => setFlash(false), 1600);
     }
     lastEvent.current = newest;
+    // A new sticker or a taller tree since the last look, for the same person.
+    const old = lastFam.current;
+    lastFam.current = next;
+    if (old?.viewer === next.viewer && old.demoKey === next.demoKey) {
+      const mine = (f) => f.members.find((m) => m.isSelf)?.routine.stickers ?? [];
+      const level = next.garden.stage > old.garden.stage ? next.garden.name : null;
+      if (mine(next).length > mine(old).length) setPrize({ sticker: mine(next).at(-1), level });
+      else if (level) { setToast(`Lumaki ang Punong Mangga: ${level} na siya! 🥭`); setTimeout(() => setToast(""), 4000); }
+    }
     setFam(next);
   }, [viewer]);
 
@@ -120,6 +132,10 @@ export default function Dashboard() {
     relay: (m, type) => send(m.id, type, m.relay.time)
       .then(() => showToast({ claim: `Salamat, ${me.short}! Alam na ng pamilya na ikaw ang titingin kay ${m.short}.`, dose: m.isSelf ? "Naitala na. Salamat!" : `Naitala na nainom ni ${m.short} ang gamot.`, checked: "Naitala. Alam na ng pamilya." }[type]))
       .catch((e) => showToast(e.message)),
+    task: (task, delta) => post("/api/tasks", { member: me.id, viewer: me.id, task, delta }).catch((e) => showToast(e.message)),
+    taskOff: (task, off) => post("/api/tasks", { member: me.id, viewer: me.id, task, off }).catch((e) => showToast(e.message)),
+    mood: (x) => send(me.id, "mood", x),
+    cheer: (m) => send(m.id, "cheer").then(() => showToast(`Napalakpakan mo si ${m.short}! 👏`)).catch((e) => showToast(e.message)),
     setHelpers: (m, helpers) => post("/api/helpers", { member: m.id, viewer: me.id, helpers }, "PATCH").catch((e) => showToast(e.message)),
     consult: (m) => { send(m.id, "consult", "Visit brief attached"); showToast("Teleconsult request sent with the visit brief (demo; nothing was actually sent)."); },
     scan: (m) => setRx({ memberId: m.id, auto: false }),
@@ -190,6 +206,7 @@ export default function Dashboard() {
         )}
       </div>
 
+      {prize && !fam.members.some((m) => ds[m.id].activeAlert) && <Prize {...prize} onClose={() => setPrize(null)} />}
       {toast && <div className="toast">{toast}</div>}
       {rxMember && <RxCapture member={rxMember} viewerName={me.short} autoSample={rx.auto} onClose={() => setRx(null)} onSaved={load} />}
     </div>
@@ -380,6 +397,11 @@ function Home({ fam, ds, me, now, flash, go, actions }) {
       </section>
 
       <section className="row">
+        <div className="grow"><GardenCard fam={fam} me={me} actions={actions} /></div>
+        <div className="grow"><RoutineCard me={me} actions={actions} /></div>
+      </section>
+
+      <section className="row">
         <div className="card grow">
           <h3>Family activity</h3>
           {feed.length === 0 && <div className="empty"><img src="/stickers/wala-pang-balita.png" alt="" width="72" height="72" /><p className="muted">Wala pang balita ngayon. Lalabas dito ang mga tap mula sa relo at phone.</p></div>}
@@ -403,6 +425,8 @@ function Home({ fam, ds, me, now, flash, go, actions }) {
 
 function feedText(e, m) {
   if (e.type === "ack") return `${e.by || "Family"} is calling ${m.short}`;
+  if (e.type === "tasks") return "Natapos ang lahat ng gawain ngayon 🥭";
+  if (e.type === "cheer") return `Pinalakpakan ni ${e.by} 👏`;
   if (e.type === "claim") return `Titingnan ni ${e.by} ang ${fmtHM(e.detail)} na gamot`;
   if (e.type === "checked") return `Na-check ni ${e.by}: hindi pa nainom ang ${fmtHM(e.detail)} na gamot`;
   if (e.type === "dose" && /^\d\d:\d\d$/.test(e.detail)) return `${e.label} (${fmtHM(e.detail)})${e.byId && e.byId !== m.id ? ` · ni-log ni ${e.by}` : ""}`;
@@ -625,7 +649,7 @@ function DayTimeline({ m, d }) {
     ...(d.bp ? [{ time: d.bp.date, icon: "🩺", text: `BP reading ${d.bp.sys}/${d.bp.dia}`, tone: d.bpHigh ? "warn" : "" }] : []),
     ...d.today.filter((e) => e.type !== "consult").map((e) => ({
       time: e.date,
-      icon: { dose: "💊", unwell: "😣", snooze: "⏰", rx: "🧾", ack: "📞", claim: "👀", checked: "👀" }[e.type] || "🙂",
+      icon: { dose: "💊", unwell: "😣", snooze: "⏰", rx: "🧾", ack: "📞", claim: "👀", checked: "👀", tasks: "🥭", cheer: "👏" }[e.type] || "🙂",
       text: feedText(e, m),
       tone: e.type === "unwell" ? "bad" : e.type === "dose" || e.type === "ack" ? "good" : "",
       src: e.source,

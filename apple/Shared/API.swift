@@ -63,6 +63,14 @@ enum API {
         try await json("/api/helpers", ["member": member, "viewer": Shared.viewer, "helpers": helpers], method: "PATCH")
     }
 
+    static func task(_ id: String?, delta: Int? = nil, off: Bool? = nil) async throws {
+        var b: [String: Any] = ["member": Shared.viewer, "viewer": Shared.viewer]
+        if let id { b["task"] = id }
+        if let delta { b["delta"] = delta }
+        if let off { b["off"] = off }
+        try await json("/api/tasks", b)
+    }
+
     static func simulateMiss(member: String) async throws { try await json("/api/demo", ["member": member]) }
 
     static func setSharing(member: String, _ patch: [String: Bool]) async throws {

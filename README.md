@@ -15,8 +15,11 @@ Built for the **E-Konsulta Christmas Hackathon '26 (Healthcare)**.
 - **Missed-dose relay.** If a dose isn't logged, the app asks that person's first helper, then the next, then the whole family, on that person's own clock (Lipa or Dubai). Anyone can be helped and anyone can help.
 - **“Masama pakiramdam ko.”** Alerts the family; if nobody responds, it suggests a teleconsult.
 - **Prescription scan.** AI reads the photo, a person reviews every line, and a fixed allergy table blocks conflicts until a doctor has confirmed.
+- **Punong Mangga.** Small daily tasks chosen for each person's age, conditions and role. Each one grows a mango tree the whole family shares; finishing them all earns a sticker. Medicines earn no points, the tree never wilts, and nobody is ranked.
 - **Privacy per person.** Medicines, vitals, check-ins and alerts can each be private. The server never sends hidden data.
 - **Visit brief** for the doctor, Apple Health vitals, widgets, and a Live Activity in the Dynamic Island.
+
+![The family's mango tree and daily tasks](docs/images/mangga.png)
 
 ## What's here
 
@@ -31,7 +34,7 @@ Built for the **E-Konsulta Christmas Hackathon '26 (Healthcare)**.
 
 ```bash
 cd web && npm install && npm run dev      # http://localhost:3000, data in memory
-npm test                                  # safety rules: relay, time zones, privacy
+npm test                                  # safety rules: relay, tasks, time zones, privacy
 ```
 
 Set `DATABASE_URL` (Postgres, schema in `web/db/schema.sql`) to keep data. Set `ANTHROPIC_API_KEY` in `web/.env.local` to have Claude read prescription photos; without it the scanner returns a labelled demo reading of the sample prescription.

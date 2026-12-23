@@ -141,6 +141,8 @@ func relayWhy(_ r: Relay) -> String {
 
 func feedText(_ e: FamilyEvent, _ m: Member) -> String {
     switch e.type {
+    case "tasks": return "Natapos ang lahat ng gawain ngayon"
+    case "cheer": return "Pinalakpakan ni \(e.by) 👏"
     case "claim": return "Titingnan ni \(e.by) ang \(fmtHM(e.detail)) na gamot"
     case "checked": return "Na-check ni \(e.by): hindi pa nainom ang \(fmtHM(e.detail)) na gamot"
     case "ack": return "\(e.by.isEmpty ? "Family" : e.by) is calling \(m.short)"
@@ -151,5 +153,5 @@ func feedText(_ e: FamilyEvent, _ m: Member) -> String {
 }
 
 func eventIcon(_ type: String) -> String {
-    ["dose": "💊", "unwell": "😣", "snooze": "⏰", "rx": "🧾", "ack": "📞", "consult": "🩺", "mood": "🙂", "claim": "👀", "checked": "👀"][type] ?? "•"
+    ["dose": "💊", "unwell": "😣", "snooze": "⏰", "rx": "🧾", "ack": "📞", "consult": "🩺", "mood": "🙂", "claim": "👀", "checked": "👀", "tasks": "🥭", "cheer": "👏"][type] ?? "•"
 }
