@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-sans)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;margin-bottom:16px}
+.pill{padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--card)}
+.arrow{color:var(--muted-foreground)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.step{border:1px solid var(--border);border-radius:var(--radius);background:var(--card);padding:12px;display:flex;flex-direction:column;gap:10px}
+.hd{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted-foreground)}
+.num{width:22px;height:22px;border-radius:50%;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;font-weight:700;font-size:12px}
+.tag{margin-left:auto;font-size:10px;padding:2px 7px;border-radius:999px;background:var(--secondary);color:var(--secondary-foreground)}
+.stage{height:240px;display:grid;place-items:center}
+.cap b{display:block;font-size:13px;margin-bottom:3px}
+.cap{font-size:12px;color:var(--muted-foreground);line-height:1.4}
+/* devices */
+.watch{width:120px;height:146px;border-radius:34px;background:#111;border:5px solid #333;color:#fff;padding:12px 10px;display:flex;flex-direction:column;gap:6px;font-size:10px}
+.watch .t{color:#9ad;font-size:9px}
+.wbtn{border-radius:14px;padding:8px;text-align:center;font-weight:700;font-size:11px}
+.phone{width:128px;height:232px;overflow:hidden;border-radius:20px;background:#fff;border:4px solid #222;color:#111;padding:12px 7px 7px;display:flex;flex-direction:column;gap:4px;font-size:8.5px}
+.card{background:#f2f2f7;border-radius:8px;padding:6px}
+.web{width:200px;height:150px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#111;font-size:9px;overflow:hidden}
+.web .bar{background:#e8e8ea;padding:4px 6px;font-size:8px;color:#555}
+.web .body{padding:6px;display:flex;flex-direction:column;gap:5px}
+.alert{background:#ffe3e3;color:#a00;border-radius:6px;padding:5px;font-weight:700}
+.spark{display:flex;align-items:flex-end;gap:3px;height:34px}
+.spark i{flex:1;background:#5b8def;border-radius:2px}
+.foot{margin-top:16px;font-size:12px;color:var(--muted-foreground);border-top:1px dashed var(--border);padding-top:10px}
+</style></head><body>
+
+<div class="flow">
+  <span class="pill">⌚ Watch</span><span class="arrow">→</span>
+  <span class="pill">❤️ Apple Health (HealthKit)</span><span class="arrow">→</span>
+  <span class="pill">📱 iPhone app</span><span class="arrow">→</span>
+  <span class="pill">☁️ Backend</span><span class="arrow">→</span>
+  <span class="pill">💻 Family / doctor web dashboard (demo link)</span>
+</div>
+
+<div class="grid">
+
+<div class="step">
+  <div class="hd"><span class="num">1</span>Setup<span class="tag">iPhone</span></div>
+  <div class="stage"><div class="phone">
+    <b style="font-size:11px">Bantay Lola</b>
+    <div class="card">👵 Lola Remedios, 74<br>Hypertension</div>
+    <div class="card">💊 Losartan 50mg · 8AM<br>💊 Metformin · 8AM/8PM</div>
+    <div class="card" style="background:#007aff;color:#fff;text-align:center">Allow Health access</div>
+    <div class="card" style="text-align:center;color:#888">⚙︎ Seed demo data</div>
+  </div></div>
+  <div class="cap"><b>Profile + permission</b>A caregiver sets up Lola's profile and allows Health access. The hidden button fills 14 days of fake data.</div>
+</div>
+
+<div class="step">
+  <div class="hd"><span class="num">2</span>Data lands in Health<span class="tag">Apple Health</span></div>
+  <div class="stage"><div class="phone">
+    <b style="font-size:11px">Summary</b>
+    <div class="card">🔥 Steps<br><b>2,140</b> today</div>
+    <div class="card">❤️ Heart rate<br><b>78</b> bpm</div>
+    <div class="card">🩺 Blood pressure<br><b>142/91</b></div>
+    <div class="card">🛏 Sleep<br><b>5h 10m</b></div>
+  </div></div>
+  <div class="cap"><b>The Health app you just saw, filled with data</b>The empty Summary screen in the simulator now shows charts from the seeded data.</div>
+</div>
+
+<div class="step">
+  <div class="hd"><span class="num">3</span>8:00 AM reminder<span class="tag">Watch</span></div>
+  <div class="stage"><div class="watch">
+    <span class="t">8:00 · Gamot</span>
+    <b style="font-size:12px">Losartan 50mg</b>
+    <div class="wbtn" style="background:#30d158;color:#000">Nainom ko na ✓</div>
+    <div class="wbtn" style="background:#333">Mamaya</div>
+  </div></div>
+  <div class="cap"><b>One-tap dose log</b>The watch taps Lola's wrist. One big button logs the dose to Health → Medications.</div>
+</div>
+
+<div class="step">
+  <div class="hd"><span class="num">4</span>Daily check-in<span class="tag">Watch</span></div>
+  <div class="stage"><div class="watch">
+    <span class="t">Kumusta ka?</span>
+    <div style="display:flex;justify-content:space-around;font-size:22px">😊 😐 😣</div>
+    <div class="wbtn" style="background:#ff453a">Masama pakiramdam ko</div>
+  </div></div>
+  <div class="cap"><b>Feeling check</b>Three faces plus an "I feel unwell" button. Lola taps 😣.</div>
+</div>
+
+<div class="step">
+  <div class="hd"><span class="num">5</span>Rule fires<span class="tag">iPhone</span></div>
+  <div class="stage"><div class="phone">
+    <b style="font-size:11px">Ngayon (today)</b>
+    <div class="card" style="background:#ffe3e3;color:#a00"><b>⚠️ Bantayan</b><br>BP 158/96 + feels unwell</div>
+    <div class="card">💊 1 of 2 doses taken</div>
+    <div class="card">😴 Slept 5h (low)</div>
+    <div class="card" style="text-align:center">Notify family →</div>
+  </div></div>
+  <div class="cap"><b>Fixed rules, not AI</b>High BP + "unwell" + a missed dose = alert. The thresholds are hard-coded, so the safety logic is predictable.</div>
+</div>
+
+<div class="step">
+  <div class="hd"><span class="num">6</span>Family sees it<span class="tag">Web · Vercel</span></div>
+  <div class="stage"><div class="web">
+    <div class="bar">bantaylola.vercel.app</div>
+    <div class="body">
+      <div class="alert">🔔 Lola: unwell + BP 158/96</div>
+      <div>BP last 7 days</div>
+      <div class="spark"><i style="height:50%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:60%"></i><i style="height:58%"></i><i style="height:70%"></i><i style="height:92%;background:#e5484d"></i></div>
+      <div>💊 Adherence 86% · 👣 avg 2.3k</div>
+    </div>
+  </div></div>
+  <div class="cap"><b>The judges' demo link</b>A child working in Dubai sees the alert live. This page is the "working demo link" the rules require.</div>
+</div>
+
+<div class="step">
+  <div class="hd"><span class="num">7</span>Before the consult<span class="tag">Web · AI</span></div>
+  <div class="stage"><div class="web">
+    <div class="bar">Visit brief · AI draft</div>
+    <div class="body">
+      <div><b>Summary (7 days)</b><br>BP trending up, 2 missed doses, poor sleep. Reported feeling unwell on Dec 26.</div>
+      <div><b>Questions to ask</b><br>• Adjust losartan dose?<br>• Is the dizziness related?</div>
+      <div style="color:#b26b00">⚠ AI draft: needs doctor review</div>
+    </div>
+  </div></div>
+  <div class="cap"><b>Optional AI layer</b>Claude turns the week's data into a one-page brief for the E-Konsulta doctor. It's marked for human review.</div>
+</div>
+
+</div>
+
+<div class="foot">
+<b>Demo script (3 min):</b> story about Lola and a child working abroad (15s) → watch reminder (3) → tap 😣 (4) → alert appears on the laptop live (6) → AI visit brief (7) → slide on safety: synthetic data, rules for alerts, AI only drafts.
+</div>
+</body></html>

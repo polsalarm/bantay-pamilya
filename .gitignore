@@ -1,0 +1,11 @@
+# web
+node_modules/
+.next/
+.env*.local
+.vercel
+# apple
+apple/build/
+xcuserdata/
+DerivedData/
+*.xcuserstate
+.DS_Store

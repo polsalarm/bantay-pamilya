@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-20T21:33:33.766Z",
+  "events": [
+    {
+      "kind": "longpress",
+      "tMs": 15138.443115234375,
+      "x": 219,
+      "y": 32,
+      "referenceWidth": 440,
+      "referenceHeight": 956,
+      "durationMs": 1055
+    },
+    {
+      "kind": "tap",
+      "tMs": 19696.940185546875,
+      "x": 220,
+      "y": 122,
+      "referenceWidth": 440,
+      "referenceHeight": 956
+    },
+    {
+      "kind": "longpress",
+      "tMs": 24098.768310546875,
+      "x": 219,
+      "y": 32,
+      "referenceWidth": 440,
+      "referenceHeight": 956,
+      "durationMs": 1019
+    },
+    {
+      "kind": "tap",
+      "tMs": 37968.61572265625,
+      "x": 220,
+      "y": 700,
+      "referenceWidth": 440,
+      "referenceHeight": 956
+    }
+  ]
+}

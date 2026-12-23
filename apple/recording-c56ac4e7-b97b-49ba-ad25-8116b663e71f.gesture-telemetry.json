@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-20T21:58:52.236Z",
+  "events": [
+    {
+      "kind": "longpress",
+      "tMs": 2293.62158203125,
+      "x": 119,
+      "y": 449,
+      "referenceWidth": 440,
+      "referenceHeight": 956,
+      "durationMs": 120
+    },
+    {
+      "kind": "swipe",
+      "tMs": 41598.625732421875,
+      "x": 220,
+      "y": 600,
+      "x2": 220,
+      "y2": 900,
+      "referenceWidth": 440,
+      "referenceHeight": 956,
+      "durationMs": 417
+    },
+    {
+      "kind": "swipe",
+      "tMs": 43974.638427734375,
+      "x": 220,
+      "y": 300,
+      "x2": 220,
+      "y2": 50,
+      "referenceWidth": 440,
+      "referenceHeight": 956,
+      "durationMs": 416
+    },
+    {
+      "kind": "longpress",
+      "tMs": 54604.0146484375,
+      "x": 119,
+      "y": 449,
+      "referenceWidth": 440,
+      "referenceHeight": 956,
+      "durationMs": 120
+    },
+    {
+      "kind": "swipe",
+      "tMs": 58426.470458984375,
+      "x": 220,
+      "y": 600,
+      "x2": 220,
+      "y2": 900,
+      "referenceWidth": 440,
+      "referenceHeight": 956,
+      "durationMs": 417
+    },
+    {
+      "kind": "swipe",
+      "tMs": 60769.19482421875,
+      "x": 220,
+      "y": 300,
+      "x2": 220,
+      "y2": 50,
+      "referenceWidth": 440,
+      "referenceHeight": 956,
+      "durationMs": 418
+    }
+  ]
+}

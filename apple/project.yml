@@ -1,0 +1,114 @@
+name: NainomKoNa
+options:
+  bundleIdPrefix: ph.hackathon.bantaylola
+  deploymentTarget:
+    watchOS: "11.0"
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.2"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  # iPhone app: Bantay Pamilya (family dashboard, HealthKit, prescription scan). Lola's watch app is its companion.
+  BantayPamilya:
+    type: application
+    platform: iOS
+    sources:
+      - iOS
+      - Shared
+    dependencies:
+      - target: BantayWidgets
+      - target: NainomKoNa
+    info:
+      path: iOS/Info.plist
+      properties:
+        CFBundleDisplayName: Bantay Pamilya
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSSupportsLiveActivities: true
+        NSHealthShareUsageDescription: Bantay Pamilya reads your blood pressure, heart rate, steps and sleep so you can choose to share them with your family.
+        NSHealthUpdateUsageDescription: The demo button adds synthetic (fake) sample readings to Apple Health for testing.
+        NSCameraUsageDescription: Take a photo of a prescription so its medicines can be added after you check them.
+        NSPhotoLibraryUsageDescription: Choose a photo of a prescription.
+        CFBundleURLTypes:
+          - CFBundleURLName: ph.hackathon.bantaylola
+            CFBundleURLSchemes: [bantaypamilya]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: iOS/BantayPamilya.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups: [group.ph.hackathon.bantaylola]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ph.hackathon.bantaylola
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  # Widgets (small / medium / Lock Screen), the interactive "Nainom ko na" button and the Live Activity.
+  BantayWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Bantay Pamilya
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: Widgets/BantayWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.ph.hackathon.bantaylola]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ph.hackathon.bantaylola.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+
+  # Lola's watch: "Bantay Lola". Runs on its own (WKRunsIndependentlyOfCompanionApp) and ships inside the iPhone app.
+  NainomKoNa:
+    type: application
+    platform: watchOS
+    sources: [Sources]
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Bantay Lola
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: ph.hackathon.bantaylola
+        WKRunsIndependentlyOfCompanionApp: true
+        UILaunchStoryboardName: ""
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ph.hackathon.bantaylola.watch
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGNING_ALLOWED: "NO"
+        GENERATE_INFOPLIST_FILE: "YES"
+schemes:
+  BantayPamilya:
+    build:
+      targets:
+        BantayPamilya: all
+        BantayWidgets: all
+  NainomKoNa:
+    build:
+      targets:
+        NainomKoNa: all
