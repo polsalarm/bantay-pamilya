@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { addEvent, doTask, getFamily, getMember, reset, setTaskOff } from "../lib/store.js";
-import { ALBUM, garden, routine } from "../lib/tasks.js";
+import { ALBUM, DECOR, garden as g2, routine } from "../lib/tasks.js";
+import { reseed } from "../lib/store.js";
+const garden = (s) => g2(s, "ana");
 import { viewMember } from "../lib/view.js";
 
 beforeEach(reset);
@@ -60,4 +62,52 @@ test("a task that doesn't fit is swapped for another", () => {
   assert.ok(!ids("lola").includes("paa")); assert.equal(ids("lola").length, 5);
   setTaskOff("lola", null, false);
   assert.ok(ids("lola").includes("paa"));
+});
+
+test("the tree keeps growing across days, and a new day doesn't shrink it", () => {
+  const start = garden(getFamily());
+  assert.ok(start.total >= 60 && start.total < 100, `seeded total ${start.total}`);
+  finish("lola");
+  const after = garden(getFamily());
+  const tomorrow = Date.now() + 24 * 3600e3;
+  const next = g2(getFamily(), "ana", tomorrow);
+  assert.equal(next.today, 0);
+  assert.ok(next.total >= after.total - 0 && next.total === after.total, `${next.total} vs ${after.total}`);
+});
+
+test("the daily reseed keeps the tree, flowers and stickers", () => {
+  finish("lola");
+  const before = garden(getFamily());
+  const old = structuredClone(getFamily());
+  const next = reseed(old); // runs the morning after
+  const tomorrow = Date.now() + 24 * 3600e3;
+  assert.equal(g2(next, "ana", tomorrow).total, g2(old, "ana", tomorrow).total);
+  assert.equal(g2(old, "ana", tomorrow).total, before.total);
+  assert.equal(g2(next, "ana").flowers.length, before.flowers.length);
+  assert.equal(next.members.lola.album, old.members.lola.album);
+});
+
+test("finishing the day plants one flower; decorations unlock and stay", () => {
+  const n = garden(getFamily()).flowers.length;
+  finish("lola");
+  const g = garden(getFamily());
+  assert.equal(g.flowers.length, Math.min(21, n + 1));
+  assert.equal(g.flowers.at(-1).member, "lola");
+  assert.deepEqual(g.decor.map((d) => d.id), DECOR.filter(([, , at]) => g.total >= at).map(([id]) => id));
+  assert.ok(g.nextDecor === null || g.nextDecor.at > g.total);
+});
+
+test("flowers don't name someone whose check-ins are private", () => {
+  finish("lola");
+  getMember("lola").sharing.checkins = false;
+  assert.equal(garden(getFamily()).flowers.at(-1).member, null);
+  assert.equal(g2(getFamily(), "lola").flowers.at(-1).member, "lola");
+});
+
+test("the season follows the calendar", async () => {
+  const { season } = await import("../lib/tasks.js");
+  assert.equal(season(Date.parse("2026-12-24T04:00:00Z")).id, "pasko");
+  assert.equal(season(Date.parse("2027-04-10T04:00:00Z")).id, "tag-init");
+  assert.equal(season(Date.parse("2027-08-10T04:00:00Z")).id, "tag-ulan");
+  assert.equal(season(Date.parse("2027-02-10T04:00:00Z")).id, "amihan");
 });

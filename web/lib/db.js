@@ -6,7 +6,7 @@
 
 import { attachDatabasePool } from "@vercel/functions";
 import pg from "pg";
-import { localState, runWith, seed } from "./store.js";
+import { localState, reseed, runWith, seed } from "./store.js";
 import { local } from "./time.js";
 
 const KEY = /^[a-z0-9-]{4,40}$/;
@@ -32,7 +32,7 @@ async function change(id, fn) {
     await c.query("BEGIN");
     await c.query("INSERT INTO families (id, state) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING", [id, JSON.stringify(seed())]);
     const saved = await read(c, id, "FOR UPDATE"); // two taps at once wait for each other
-    const holder = { state: fresh(saved) ? saved : seed() };
+    const holder = { state: fresh(saved) ? saved : reseed(saved) };
     const res = await runWith(holder, fn);
     if (res.status >= 400) { await c.query("ROLLBACK"); return res; }
     await c.query("UPDATE families SET state = $2, updated_at = now() WHERE id = $1", [id, JSON.stringify(holder.state)]);

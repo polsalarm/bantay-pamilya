@@ -3,7 +3,7 @@
 // All data here is FICTIONAL. No real patient information.
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import { award, routine, tasksFor, unwellToday } from "./tasks.js";
+import { addFlower, award, recordDay, routine, tasksFor, unwellToday } from "./tasks.js";
 import { DEFAULT_TZ, isTodayIn, local, validZone, zoned } from "./time.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -115,13 +115,25 @@ export function seed() {
     m.tasks = { day: local(Date.now(), m.timeZone).day, counts };
     m.album = album;
   }
-  return {
-    garden: { base: 16 }, // tasks finished on earlier days
+  // Six earlier days of finished tasks, so the tree arrives already growing (synthetic).
+  const past = { lola: [3, 2, 5, 2, 3, 5], lolo: [4, 3, 2, 5, 4, 1], tita: [5, 4, 2, 4, 5, 2], ana: [2, 1, 3, 2, 2, 5] };
+  const days = {}, flowers = [];
+  for (let d = 6; d >= 1; d--) {
+    const day = local(Date.now() - d * DAY).day;
+    for (const [id, counts] of Object.entries(past)) {
+      days[day] = { ...days[day], [id]: counts[6 - d] };
+      if (counts[6 - d] === 5) flowers.push({ member: id, day });
+    }
+  }
+  const state = {
+    garden: { days, flowers }, // every finished task, by day and member (lib/tasks.js)
     seededDay: local(Date.now()).day,
     family: { name: "Pamilya Santos", code: "SANTOS-4821" },
     order: members.map((m) => m.id),
     members: Object.fromEntries(members.map((m) => [m.id, m])),
   };
+  for (const m of members) recordDay(state, m);
+  return state;
 }
 
 const g = globalThis;
@@ -198,7 +210,10 @@ export function addEvent(memberId, { type, detail = "", source = "web", by = "",
     const slot = slotForEvent(e, getSchedule(m), m.timeZone);
     for (const x of m.meds) if (x.times.includes(slot) && x.left > 0) x.left -= 1;
   }
-  if (type === "mood" && award(m, S().members)) addEvent(m.id, { type: "tasks", source, byId: m.id });
+  if (type === "mood") {
+    recordDay(S(), m);
+    if (award(m, S().members)) { addFlower(S(), m); addEvent(m.id, { type: "tasks", source, byId: m.id }); }
+  }
   return e;
 }
 
@@ -277,7 +292,8 @@ export function doTask(memberId, taskId, delta) {
   const { day } = local(Date.now(), m.timeZone);
   if (m.tasks?.day !== day) m.tasks = { day, counts: {} };
   m.tasks.counts[taskId] = Math.max(0, Math.min(t.goal, t.count + delta));
-  if (award(m, S().members)) addEvent(m.id, { type: "tasks", source: "app", byId: m.id });
+  recordDay(S(), m);
+  if (award(m, S().members)) { addFlower(S(), m); addEvent(m.id, { type: "tasks", source: "app", byId: m.id }); }
   return routine(m, S().members);
 }
 
@@ -317,6 +333,21 @@ export function simulateMiss(memberId) {
   m.events = m.events.filter((e) => !undone.includes(e));
   m.demoMiss = { time, at: new Date().toISOString() };
   return { time };
+}
+
+/** The daily demo reseed, keeping what the family grew: the tree's history, flowers and stickers. */
+export function reseed(old) {
+  const next = seed();
+  if (!old?.garden) return next;
+  next.garden = {
+    days: { ...next.garden.days, ...old.garden.days },
+    flowers: [...(old.garden.flowers ?? next.garden.flowers)].slice(-60),
+  };
+  for (const [id, m] of Object.entries(next.members)) {
+    const was = old.members?.[id];
+    if (was && (was.album ?? 0) > (m.album ?? 0)) { m.album = was.album; m.albumDay = was.albumDay; }
+  }
+  return next;
 }
 
 export function reset() {

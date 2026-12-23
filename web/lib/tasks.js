@@ -6,6 +6,8 @@
 // - The tree never shrinks and nobody is ranked. Missing a day costs nothing.
 // - Someone who felt unwell today is told to rest and gets no tasks.
 // - Others see only "3 of 5", because the tasks themselves can reveal a condition.
+// - The tree keeps every task ever finished (state.garden.days), so it grows week after week.
+//   Milestones add decorations that stay forever. Seasons follow the calendar, never anyone's health.
 
 import { isTodayIn, local } from "./time.js";
 
@@ -26,7 +28,20 @@ const CATALOG = [
 ];
 const MAX = 5;
 
-export const STAGES = [["Binhi", 0], ["Usbong", 5], ["Halaman", 12], ["Puno", 22], ["Namumungang puno", 35]];
+const DAY = 24 * 60 * 60 * 1000;
+export const STAGES = [["Binhi", 0], ["Usbong", 10], ["Halaman", 30], ["Puno", 60], ["Namumungang puno", 100]];
+/** Unlocked for good at these totals, in this order. */
+export const DECOR = [["parol", "Parol", 20], ["bangko", "Bangko", 45], ["ibon", "Mga ibon", 80], ["bahay-kubo", "Bahay kubo", 130], ["karatula", "Karatula ng pamilya", 200]];
+const MAX_FLOWERS = 21;
+
+/** Philippine seasons from the date in Manila. */
+export function season(now = Date.now()) {
+  const [, mm, dd] = local(now).day.split("-").map(Number);
+  if ((mm === 11 && dd >= 15) || mm === 12 || (mm === 1 && dd <= 6)) return { id: "pasko", name: "Pasko" };
+  if (mm >= 3 && mm <= 5) return { id: "tag-init", name: "Tag-init, panahon ng mangga" };
+  if (mm >= 6 && mm <= 10) return { id: "tag-ulan", name: "Tag-ulan" };
+  return { id: "amihan", name: "Amihan" };
+}
 /** Album order. Only cheerful stickers: "hindi-maganda" is not a prize. */
 export const ALBUM = ["mabuti", "pamilya", "salamat", "pahinga", "tatawag-ako", "ako-ang-titingin", "wala-pang-balita", "okay-lang", "tapos-ngayon", "nainom-na", "pitong-araw"];
 
@@ -62,11 +77,51 @@ export function award(m, members, now = Date.now()) {
   return true;
 }
 
-/** The shared tree: earlier days plus everything done today. */
-export function garden(state, now = Date.now()) {
-  const today = Object.values(state.members).reduce((n, m) => n + tasksFor(m, state.members, now).filter((t) => t.done).length, 0);
-  const total = (state.garden?.base ?? 16) + today;
+/** Remember how many of today's tasks this member has done. Call after anything that changes it. */
+export function recordDay(state, m, now = Date.now()) {
+  const g = (state.garden ??= {});
+  const days = (g.days ??= {});
+  const day = local(now, m.timeZone).day;
+  const done = tasksFor(m, state.members, now).filter((t) => t.done).length;
+  if (done) (days[day] ??= {})[m.id] = done;
+  else if (days[day]) delete days[day][m.id];
+  for (const d of Object.keys(days).sort().slice(0, -400)) delete days[d]; // keep about a year
+}
+
+/** A flower on the island for each day someone finished all their tasks. */
+export function addFlower(state, m, now = Date.now()) {
+  const g = (state.garden ??= {});
+  g.flowers = [...(g.flowers ?? []), { member: m.id, day: local(now, m.timeZone).day }].slice(-60);
+}
+
+/** The shared tree, for one viewer. Every task ever finished counts; it never goes down. */
+export function garden(state, viewerId, now = Date.now()) {
+  const members = state.members;
+  const g = state.garden ?? {};
+  const doneToday = (m) => tasksFor(m, members, now).filter((t) => t.done).length;
+  const today = Object.values(members).reduce((n, m) => n + doneToday(m), 0);
+  let earlier = g.base ?? 0, week = today;
+  const weekStart = local(now - 6 * DAY).day;
+  for (const [day, byMember] of Object.entries(g.days ?? {})) {
+    for (const [id, n] of Object.entries(byMember)) {
+      if (members[id] && day === local(now, members[id].timeZone).day) continue; // today is counted live
+      earlier += n;
+      if (day >= weekStart) week += n;
+    }
+  }
+  const total = earlier + today;
   const stage = STAGES.findLastIndex(([, min]) => total >= min);
   const next = STAGES[stage + 1] ?? null;
-  return { today, total, stage, name: STAGES[stage][0], from: STAGES[stage][1], next: next && { name: next[0], at: next[1] } };
+  const decor = DECOR.filter(([, , at]) => total >= at).map(([id, name]) => ({ id, name }));
+  const nd = DECOR.find(([, , at]) => total < at);
+  // A flower says someone finished their day. Only name people who share check-ins with this viewer.
+  const flowers = (g.flowers ?? []).filter((f) => members[f.member]).slice(-MAX_FLOWERS).map((f) => {
+    const m = members[f.member];
+    const named = m.id === viewerId || m.sharing.checkins;
+    return { member: named ? m.id : null, short: named ? m.short : "Kapamilya", day: f.day };
+  });
+  return {
+    today, week, total, stage, name: STAGES[stage][0], from: STAGES[stage][1], next: next && { name: next[0], at: next[1] },
+    decor, nextDecor: nd ? { id: nd[0], name: nd[1], at: nd[2] } : null, flowers, season: season(now),
+  };
 }
